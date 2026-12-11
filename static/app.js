@@ -372,6 +372,9 @@ function showApp() {
   $("maintenanceScreen").classList.add("hidden");
   $("appMain").classList.remove("hidden");
   $("settingsScreen").classList.add("hidden");
+  // v10.18: the "install as app" hint is for the PWA only — inside the APK
+  // the app is already installed, so the section stays hidden there.
+  $("installSection").classList.toggle("hidden", isCapacitor());
   renderProfile();
   updateAdminUI();
 }

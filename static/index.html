@@ -348,8 +348,9 @@
     <p id="emptyCompare" class="hidden text-center text-gray-400 py-4" data-i18n="emptyCompare">তুলনা করার মতো গত মাসের হিসাব নেই।</p>
   </section>
 
-  <!-- PWA install hint -->
-  <section class="bg-emerald-50 border border-emerald-200 rounded-2xl mt-4 p-4 sm:p-5 text-sm">
+  <!-- PWA install hint — PWA only (v10.18): hidden inside the APK, where
+       the app is already installed, so it never tells an APK user to install it. -->
+  <section id="installSection" class="bg-emerald-50 border border-emerald-200 rounded-2xl mt-4 p-4 sm:p-5 text-sm">
     <p class="font-semibold text-emerald-800" data-i18n="installTitle">📱 ফোনে অ্যাপ হিসেবে বসান</p>
     <p class="text-gray-600 mt-1 break-words" data-i18n="installHint">ব্রাউজারের মেনু থেকে “Add to Home screen” / “হোম স্ক্রিনে যোগ করুন” চাপুন — তাহলে অ্যাপের মতো খুলবে। ইন্টারনেট না থাকলেও হিসাব দেখা ও লেখা যাবে।</p>
   </section>
