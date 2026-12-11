@@ -27,7 +27,7 @@ const I18N = {
     parseBtnLabel: "AI দিয়ে বুঝে ফরমে বসান", micLabel: "ভয়েসে বলুন",
     aiEnterHint: "Enter চাপলেও চলবে — ফরমে বসিয়ে যাচাই করে সংরক্ষণ করুন।",
     addEntry: "নতুন হিসাব যোগ করুন", editEntry: "হিসাব সম্পাদনা করুন",
-    amount: "টাকার পরিমাণ (৳)", category: "খাত", date: "তারিখ", note: "নোট (ঐচ্ছিক)",
+    amount: "টাকার পরিমাণ (৳)", category: "খাত", date: "তারিখ", note: "নোট",
     notePh: "যেমন: বাজারে মাছ কিনলাম", save: "সংরক্ষণ করুন", cancel: "বাতিল",
     amountInvalid: "টাকার পরিমাণ ০ বা তার কম হতে পারে না",
     saveFailedGeneric: "তথ্যটি ঠিক নেই, আবার দেখে নিন",
@@ -49,7 +49,14 @@ const I18N = {
     footer: "আপনার হিসাব, আপনার হাতে",
     parsedAs: "বোঝা গেল — নিচের ফরমে বসানো হয়েছে, যাচাই করে সংরক্ষণ করুন:",
     noAmount: "টাকার পরিমাণ পাওয়া যায়নি — ফরমে নিজে বসান।",
-    listening: "শুনছি… বলুন", micUnsupported: "এই ব্রাউজারে ভয়েস সমর্থিত নয়।",
+    listening: "শুনছি… বলুন", micUnsupported: "এই অ্যাপে ভয়েস সমর্থিত নয়।",
+    micNotAllowed: "মাইকের অনুমতি দাও — ফোনের সেটিংসে মাইক চালু করো",
+    micNoSpeech: "কিছু শোনা যায়নি — আবার বলো",
+    micNetwork: "ভয়েসের জন্য ইন্টারনেট লাগবে",
+    micNoMic: "মাইক পাওয়া যায়নি",
+    micLang: "এই ভাষায় ভয়েস চলে না",
+    micFailed: "ভয়েস চালু হয়নি — আবার চেষ্টা করো",
+    micUnavailable: "এই ফোনে ভয়েস চালু হয়নি",
     overspendTitle: "⚠️ বেশি খরচের সতর্কতা", overspendLine: "খাতে খরচ গত মাসের চেয়ে বেড়েছে",
     edit: "সম্পাদনা", del: "মুছুন", confirmDelTitle: "এই হিসাবটি মুছে ফেলবেন?", confirmDelText: "মুছে ফেললে এই হিসাবটি আর ফিরে আসবে না।",
     developedBy: "এই অ্যাপটি ডেভেলপ করেছেন", themeDarkLabel: "ডার্ক মোড চালু করুন", themeLightLabel: "লাইট মোড চালু করুন",
@@ -126,7 +133,7 @@ const I18N = {
     parseBtnLabel: "Understand with AI and fill the form", micLabel: "Speak",
     aiEnterHint: "Press Enter too — check the filled form, then save.",
     addEntry: "Add a new entry", editEntry: "Edit entry",
-    amount: "Amount (Tk)", category: "Category", date: "Date", note: "Note (optional)",
+    amount: "Amount (Tk)", category: "Category", date: "Date", note: "Note",
     notePh: "e.g. Bought fish at the bazar", save: "Save", cancel: "Cancel",
     amountInvalid: "The amount cannot be 0 or less",
     saveFailedGeneric: "Something in the entry is not right — please check it again.",
@@ -148,7 +155,14 @@ const I18N = {
     footer: "Your accounts, in your hands",
     parsedAs: "Understood — filled into the form below, please check and save:",
     noAmount: "No amount found — please enter it in the form.",
-    listening: "Listening… please speak", micUnsupported: "Voice input is not supported in this browser.",
+    listening: "Listening… please speak", micUnsupported: "Voice input is not supported in this app.",
+    micNotAllowed: "Allow the microphone in your phone settings",
+    micNoSpeech: "Didn't hear anything — please speak again",
+    micNetwork: "Voice needs an internet connection",
+    micNoMic: "No microphone found",
+    micLang: "Voice doesn't support this language",
+    micFailed: "Voice didn't start — please try again",
+    micUnavailable: "Voice input isn't available on this phone",
     overspendTitle: "⚠️ Overspend warning", overspendLine: "spending is up vs last month",
     edit: "Edit", del: "Delete", confirmDelTitle: "Delete this entry?", confirmDelText: "Once deleted, this entry cannot be recovered.",
     developedBy: "Developed by", themeDarkLabel: "Switch to dark mode", themeLightLabel: "Switch to light mode",
@@ -346,7 +360,6 @@ function showAuth() {
   $("profileBtn").classList.add("hidden");
   closeProfileDropdown();
   $("settingsScreen").classList.add("hidden");
-  $("loggedInLine").classList.add("hidden");
 }
 function showApp() {
   $("authScreen").classList.add("hidden");
@@ -354,8 +367,6 @@ function showApp() {
   $("maintenanceScreen").classList.add("hidden");
   $("appMain").classList.remove("hidden");
   $("settingsScreen").classList.add("hidden");
-  $("loggedInLine").classList.remove("hidden");
-  $("loggedInUser").textContent = currentUser ? currentUser.username : "";
   renderProfile();
   updateAdminUI();
 }
@@ -428,12 +439,6 @@ function updateAdminUI() {
   // Admin entry lives inside Settings now (v10.11) — staff only.
   const sec = $("settingsAdminSection");
   if (sec) sec.classList.toggle("hidden", !isStaffUser());
-  const badge = $("roleBadge");
-  if (badge) {
-    const txt = roleBadgeText(currentUser);
-    badge.textContent = txt ? "• " + txt : "";
-    badge.classList.toggle("hidden", !txt);
-  }
   updateMaintBanner();
 }
 function updateMaintBanner() {
@@ -478,6 +483,13 @@ function renderProfile() {
   const nm = $("profileDropName"), em = $("profileDropEmail");
   if (nm) nm.textContent = currentUser ? (currentUser.username || "") : "";
   if (em) em.textContent = currentUser ? (currentUser.email || "") : "";
+  // Username + role live in the dropdown now (v10.16) — the footer line is gone.
+  const rl = $("profileDropRole");
+  if (rl) {
+    const txt = roleBadgeText(currentUser);
+    rl.textContent = txt;
+    rl.classList.toggle("hidden", !txt);
+  }
 }
 function closeProfileDropdown() {
   const dd = $("profileDropdown");
@@ -510,7 +522,6 @@ function showMaintenanceScreen(msg) {
   $("profileBtn").classList.add("hidden");
   closeProfileDropdown();
   $("settingsScreen").classList.add("hidden");
-  $("loggedInLine").classList.add("hidden");
   $("maintScreenMsg").textContent = msg || "";
   $("maintenanceScreen").classList.remove("hidden");
 }
@@ -1551,26 +1562,136 @@ $("aiParseBtn").addEventListener("click", async () => {
 });
 $("aiText").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("aiParseBtn").click(); } });
 
-// Mic — Web Speech API, hidden if unsupported.
+/* Mic — voice input for the AI quick entry (v10.16).
+   Two paths, one button. In the APK (Capacitor WebView) the Web Speech API
+   does not exist at all, so the native SpeechRecognition plugin listens
+   (@capacitor-community/speech-recognition 7.0.1, installed + synced in
+   the APK build, RECORD_AUDIO permission). In a browser/PWA the Web Speech
+   API is used. Every failure now says WHY instead of going silent — before,
+   onerror just hid the status, so a denied mic or a lost network looked
+   exactly like "nothing happens". Second tap stops listening. */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (!SR) {
+const nativeSR = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) || null;
+let micListening = false;
+let micWebRec = null;
+function showMicMsg(key) {
+  const st = $("micStatus");
+  st.textContent = t(key);
+  st.classList.remove("hidden");
+  setTimeout(() => { if (st.textContent === t(key)) st.classList.add("hidden"); }, 4000);
+}
+function hideMicMsg() { $("micStatus").classList.add("hidden"); }
+function setMicListening(on) {
+  micListening = on;
+  const b = $("micBtn");
+  b.classList.toggle("bg-red-500", on);
+  b.classList.toggle("bg-emerald-600", !on);
+  b.classList.toggle("hover:bg-red-600", on);
+  b.classList.toggle("hover:bg-emerald-700", !on);
+  b.textContent = on ? "⏹️" : "🎙️";
+}
+async function finishMicText(text) {
+  hideMicMsg();
+  if (!text) return;
+  $("aiText").value = text;
+  try { prefillFromParsed(await parseQuick(text)); } catch (err) { /* keep text for manual parse */ }
+}
+function permStateOf(p) {
+  if (!p) return undefined;
+  if (typeof p === "string") return p;
+  return p.speechRecognition || p.microphone || p.recordAudio || p.audio;
+}
+async function startNativeMic() {
+  const SRP = nativeSR();
+  if (!SRP) { showMicMsg("micUnsupported"); return; }
+  try {
+    const av = await SRP.available();
+    if (!av || av.available === false) { showMicMsg("micUnavailable"); return; }
+  } catch (e) { showMicMsg("micUnavailable"); return; }
+  try {
+    const s0 = permStateOf(await SRP.checkPermissions());
+    if (s0 !== "granted") {
+      const s1 = permStateOf(await SRP.requestPermissions());
+      if (s1 === "denied") { showMicMsg("micNotAllowed"); return; }
+    }
+  } catch (e) { /* permission APIs missing — try starting anyway */ }
+  $("micStatus").classList.remove("hidden");
+  $("micStatus").textContent = t("listening");
+  setMicListening(true);
+  let heard = "";
+  let finished = false;
+  let partialHandle = null;
+  let stateHandle = null;
+  const cleanup = async () => {
+    try { if (partialHandle) await partialHandle.remove(); } catch (e) {}
+    try { if (stateHandle) await stateHandle.remove(); } catch (e) {}
+    setMicListening(false);
+  };
+  const finishOnce = async (text) => {
+    if (finished) return;
+    finished = true;
+    await cleanup();
+    await finishMicText(text);
+  };
+  try {
+    partialHandle = await SRP.addListener("partialResults", (data) => {
+      const m = data && data.matches && data.matches[0];
+      if (m) { heard = m; $("aiText").value = m; }
+    });
+    stateHandle = await SRP.addListener("listeningState", (data) => {
+      if (data && data.status === "stopped") finishOnce(heard);
+    });
+    // With partialResults:true the promise resolves on start (no matches
+    // yet) and results stream in — finish on 'stopped'. If it resolves
+    // WITH matches instead, finish with those.
+    const res = await SRP.start({ language: lang === "bn" ? "bn-BD" : "en-US", maxResults: 1, partialResults: true, popup: false });
+    const finalText = res && res.matches && res.matches[0];
+    if (finalText) await finishOnce(finalText);
+  } catch (e) {
+    if (!finished) { await cleanup(); showMicMsg("micFailed"); }
+  }
+}
+function startWebMic() {
+  if (micListening && micWebRec) { try { micWebRec.stop(); } catch (e) {} return; }
+  const rec = new SR();
+  micWebRec = rec;
+  rec.lang = lang === "bn" ? "bn-BD" : "en-US";
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  $("micStatus").classList.remove("hidden");
+  $("micStatus").textContent = t("listening");
+  setMicListening(true);
+  rec.onresult = async (ev) => {
+    const text = ev.results[0][0].transcript;
+    setMicListening(false);
+    await finishMicText(text);
+  };
+  rec.onerror = (ev) => {
+    setMicListening(false);
+    const err = (ev && ev.error) || "";
+    if (err === "not-allowed" || err === "service-not-allowed") showMicMsg("micNotAllowed");
+    else if (err === "no-speech") showMicMsg("micNoSpeech");
+    else if (err === "network") showMicMsg("micNetwork");
+    else if (err === "audio-capture") showMicMsg("micNoMic");
+    else if (err === "language-not-supported") showMicMsg("micLang");
+    else showMicMsg("micFailed");
+  };
+  rec.onend = () => { setMicListening(false); micWebRec = null; };
+  try { rec.start(); } catch (e) { setMicListening(false); showMicMsg("micFailed"); }
+}
+if (!SR && !isCapacitor()) {
   $("micBtn").style.display = "none";
 } else {
   $("micBtn").addEventListener("click", () => {
-    const rec = new SR();
-    rec.lang = lang === "bn" ? "bn-BD" : "en-US";
-    rec.interimResults = false;
-    $("micStatus").classList.remove("hidden");
-    $("micStatus").textContent = t("listening");
-    rec.onresult = async (ev) => {
-      const text = ev.results[0][0].transcript;
-      $("aiText").value = text;
-      $("micStatus").classList.add("hidden");
-      try { prefillFromParsed(await parseQuick(text)); } catch (err) { /* keep text for manual parse */ }
-    };
-    rec.onerror = () => { $("micStatus").classList.add("hidden"); };
-    rec.onend = () => { $("micStatus").classList.add("hidden"); };
-    rec.start();
+    if (micListening) {
+      // Second tap stops listening (native plugin or web recogniser).
+      const SRP = nativeSR();
+      if (isCapacitor() && SRP) { SRP.stop().catch(() => {}); return; }
+      if (micWebRec) { try { micWebRec.stop(); } catch (e) {} }
+      return;
+    }
+    if (isCapacitor()) startNativeMic();
+    else startWebMic();
   });
 }
 
