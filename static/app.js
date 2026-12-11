@@ -238,18 +238,23 @@ let theme = localStorage.getItem("hn-theme") || (window.matchMedia && window.mat
 function applyTheme() {
   const dark = theme === "dark";
   document.documentElement.classList.toggle("dark", dark);
-  // Theme lives in Settings now (v10.11) — the header moon button is gone.
+  // Theme lives in Settings now (v10.11) — a real switch (v10.17), not a text state.
   const tbtn = $("themeSettingBtn");
   if (tbtn) {
     const lbl = $("themeSettingLabel");
-    if (lbl) lbl.textContent = (dark ? "☀️ " : "🌙 ") + t(dark ? "themeLightLabel" : "themeDarkLabel");
-    const st = $("themeSettingState");
-    if (st) st.textContent = t(dark ? "darkMode" : "lightMode");
-    tbtn.setAttribute("aria-label", t(dark ? "themeLightLabel" : "themeDarkLabel"));
+    if (lbl) lbl.textContent = "🌙 " + t("darkMode");
+    const sw = $("themeSettingSwitch");
+    if (sw) {
+      sw.classList.toggle("bg-emerald-600", dark);
+      sw.classList.toggle("bg-gray-300", !dark);
+    }
+    const knob = $("themeSettingKnob");
+    if (knob) knob.classList.toggle("translate-x-5", dark);
+    tbtn.setAttribute("aria-label", t("darkMode"));
   }
   try { localStorage.setItem("hn-theme", theme); } catch (e) { /* ignore */ }
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = dark ? "#111827" : "#047857";
+  if (meta) meta.content = dark ? "#0B2B26" : "#235347";
 }
 let curMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
 let curType = "expense";
@@ -968,6 +973,7 @@ async function openAdmin() {
   if (!isStaffUser()) return;
   $("appMain").classList.add("hidden");
   $("authScreen").classList.add("hidden");
+  $("settingsScreen").classList.add("hidden"); // v10.17 fix: without this the Settings screen stayed visible under the admin screen
   $("maintenanceScreen").classList.add("hidden");
   $("adminScreen").classList.remove("hidden");
   window.scrollTo(0, 0);
@@ -1030,7 +1036,7 @@ function renderAdminStats(s) {
     [t("statActiveUsers"), s.active_users_7d],
   ];
   $("adminStats").innerHTML = items.map(([label, val]) =>
-    `<div class="bg-gray-50 rounded-lg p-3 text-center min-w-0"><div class="text-[11px] sm:text-xs text-gray-500 truncate">${escapeHtml(label)}</div><div class="font-bold text-lg sm:text-xl break-words">${fmtNum(val)}</div></div>`).join("");
+    `<div class="bg-emerald-50 rounded-xl p-3 text-center min-w-0"><div class="text-[11px] sm:text-xs text-gray-500 truncate">${escapeHtml(label)}</div><div class="font-bold text-lg sm:text-xl break-words text-emerald-800">${fmtNum(val)}</div></div>`).join("");
 }
 function renderAdminSettings(s) {
   const isAdmin = isAdminUser();
@@ -1118,14 +1124,18 @@ function renderAdminUsers() {
       ["support:7", t("support7d")], ["support:15", t("support15d")],
       ["admin", t("makeAdmin")],
     ];
-    const sel = `<select data-role-sel="${u.id}" ${disabled ? "disabled" : ""} class="border rounded-lg px-2 py-2 text-sm bg-white min-w-0 flex-1">` +
+    const sel = `<select data-role-sel="${u.id}" ${disabled ? "disabled" : ""} class="border rounded-lg px-2 py-2 text-sm bg-white min-w-0 flex-1 disabled:bg-gray-50 disabled:text-gray-400">` +
       opts.map(([v, label]) => `<option value="${v}" ${v === cur ? "selected" : ""}>${escapeHtml(label)}</option>`).join("") + `</select>`;
-    const btn = `<button type="button" data-role-apply="${u.id}" ${disabled ? "disabled" : ""} class="btn-primary rounded-lg px-3 py-2 text-sm font-bold shrink-0 disabled:opacity-50">${escapeHtml(t("roleChange"))}</button>`;
-    return `<div class="border rounded-lg p-3 space-y-2">
+    const btn = `<button type="button" data-role-apply="${u.id}" ${disabled ? "disabled" : ""} class="btn-primary rounded-lg px-3 py-2 text-sm font-bold shrink-0 disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none">${escapeHtml(t("roleChange"))}</button>`;
+    const initial = ((u.username || "?").trim().charAt(0) || "?").toUpperCase();
+    return `<div class="user-row p-3 space-y-2">
       <div class="flex items-start justify-between gap-2 min-w-0">
-        <div class="min-w-0">
-          <div class="font-bold break-words">${escapeHtml(u.username)}</div>
-          <div class="text-xs text-gray-500 break-words">${escapeHtml(u.email || "")}</div>
+        <div class="min-w-0 flex items-center gap-2.5">
+          <span class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-base shrink-0" aria-hidden="true">${escapeHtml(initial)}</span>
+          <div class="min-w-0">
+            <div class="font-bold break-words">${escapeHtml(u.username)}</div>
+            <div class="text-xs text-gray-500 break-words">${escapeHtml(u.email || "")}</div>
+          </div>
         </div>
         ${adminRoleBadge(u)}
       </div>

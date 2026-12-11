@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>হিসাব নিকাশ</title>
 <meta name="description" content="হিসাব নিকাশ — দৈনন্দিন আয়-ব্যয়ের স্মার্ট হিসাব।">
-<meta name="theme-color" content="#047857">
+<meta name="theme-color" content="#235347">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -13,31 +13,59 @@
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   html, body { overflow-x: hidden; max-width: 100%; }
-  body { font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.7; -webkit-text-size-adjust: 100%; background: #f2f5f3; }
+  body { font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.7; -webkit-text-size-adjust: 100%; background: #DAF1DE; }
   img, svg, input, select, textarea, table { max-width: 100%; }
   input, select, textarea { min-width: 0; font-size: 16px; border-radius: .9rem !important; }
   input[type="month"], input[type="date"] { width: 100%; }
   button { min-height: 44px; }
-  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #047857; outline-offset: 2px; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #235347; outline-offset: 2px; }
   .bar-track { background: #e5e7eb; border-radius: 9999px; overflow: hidden; }
-  .bar-fill { height: 100%; background: #047857; border-radius: 9999px; }
+  .bar-fill { height: 100%; background: #235347; border-radius: 9999px; }
   .bar-fill-exp { background: #dc2626; }
-  .bar-fill-inc { background: #047857; }
-  .chip-active { background: #047857 !important; color: #fff !important; border-color: #047857 !important; }
-  .card { background: #fff; border: 1px solid #e6ebe8; border-radius: 1.25rem; box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 10px 30px -18px rgba(16,24,40,.28); }
-  .btn-primary { background: #047857; color: #fff; border-radius: .9rem; box-shadow: 0 8px 18px -8px rgba(4,120,87,.55); }
-  .btn-primary:hover { background: #065f46; }
-  .btn-primary:active { background: #064e3b; }
+  .bar-fill-inc { background: #235347; }
+  .chip-active { background: #235347 !important; color: #fff !important; border-color: #235347 !important; }
+  .card { background: #fff; border: 1px solid #d3e5d8; border-radius: 1.25rem; box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 10px 30px -18px rgba(16,24,40,.28); }
+  .btn-primary { background: #235347; color: #fff; border-radius: .9rem; box-shadow: 0 8px 18px -8px rgba(35,83,71,.55); }
+  .btn-primary:hover { background: #163832; }
+  .btn-primary:active { background: #0B2B26; }
   .btn-primary:disabled { opacity: .6; }
   /* ---------- Premium theme (v10.16, HireSphere-style: white, soft sage, emerald) ---------- */
-  #aiCard { background: linear-gradient(180deg, #ecfdf5, #ffffff); border-top-color: #a7f3d0; border-right-color: #a7f3d0; border-bottom-color: #a7f3d0; }
+  #aiCard { background: linear-gradient(180deg, #DAF1DE, #ffffff); border-top-color: #8EB69B; border-right-color: #8EB69B; border-bottom-color: #8EB69B; }
   .developer-footer p { opacity: .5; }
   html.dark #aiCard { background: #1f2937 !important; border-color: #065f46 !important; }
   html.dark header { background: #1f2937 !important; color: #f3f4f6 !important; border-color: #374151 !important; }
   html.dark header .app-subtitle { color: #9ca3af !important; }
   html.dark #langToggle { background: #374151 !important; color: #f3f4f6 !important; }
   html.dark header img { background: #065f46 !important; }
-  html.dark #profileDropRole { background: #065f46 !important; color: #a7f3d0 !important; }
+  html.dark #profileDropRole { background: #235347 !important; color: #DAF1DE !important; }
+  /* ---------- Palette (v10.17): #DAF1DE / #8EB69B / #235347 / #163832 / #0B2B26 ----------
+     The app's Tailwind emerald utilities are re-mapped to the palette here,
+     so every green surface (buttons, tiles, badges, accents) follows it. */
+  .bg-emerald-600 { background-color: #235347 !important; }
+  .bg-emerald-700 { background-color: #163832 !important; }
+  .hover\:bg-emerald-700:hover { background-color: #163832 !important; }
+  .text-emerald-700 { color: #235347 !important; }
+  .text-emerald-800 { color: #163832 !important; }
+  .bg-emerald-50 { background-color: #DAF1DE !important; }
+  .bg-emerald-100 { background-color: #DAF1DE !important; }
+  .border-emerald-200 { border-color: #8EB69B !important; }
+  .border-emerald-600 { border-color: #235347 !important; }
+  .ring-emerald-200 { --tw-ring-color: #8EB69B !important; }
+  .user-row { border: 1px solid #d3e5d8; border-radius: 1rem; }
+  html.dark body { background: #0B2B26 !important; }
+  html.dark .card { background: #163832 !important; border-color: #235347 !important; }
+  html.dark .bg-emerald-50 { background-color: #163832 !important; color: #DAF1DE !important; }
+  html.dark .bg-emerald-100 { background-color: #235347 !important; }
+  html.dark .bg-gray-50 { background-color: #0B2B26 !important; }
+  html.dark .border-emerald-200 { border-color: #235347 !important; }
+  html.dark .text-emerald-700 { color: #8EB69B !important; }
+  html.dark .text-emerald-800 { color: #DAF1DE !important; }
+  html.dark header { background: #0B2B26 !important; }
+  html.dark #aiCard { background: #163832 !important; border-color: #235347 !important; }
+  html.dark #profileDropRole { background: #235347 !important; color: #DAF1DE !important; }
+  html.dark .developer-footer a { color: #8EB69B !important; }
+  html.dark header img { background: #235347 !important; }
+  html.dark .user-row { border-color: #235347 !important; background: #0B2B26 !important; }
   @media (max-width: 360px) {
     .stat-amount { font-size: .95rem; }
   }
@@ -205,14 +233,14 @@
 
   <!-- AI quick entry -->
   <section id="aiCard" class="card mt-4 p-4 sm:p-5 border-l-4 border-emerald-600">
-    <h2 class="font-bold text-emerald-700 text-base sm:text-lg">✦ <span data-i18n="aiQuick">AI দ্রুত লিখন</span></h2>
+    <h2 class="font-bold text-emerald-700 text-base sm:text-lg"><svg class="inline-block w-5 h-5" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> <span data-i18n="aiQuick">AI দ্রুত লিখন</span></h2>
     <p class="text-sm text-gray-500 break-words" data-i18n="aiQuickHint">লিখুন বা বলুন — যেমন: “আজ বাজারে ৫০০ টাকা খরচ”</p>
     <div class="flex items-center gap-2 mt-3">
       <input id="aiText" type="text" enterkeyhint="go" autocomplete="off"
              class="flex-1 min-w-0 w-full border rounded-lg px-3 py-2.5"
              data-i18n-ph="aiPlaceholder" placeholder="যেমন: আজ বাজারে ৫০০ টাকা খরচ">
       <button id="micBtn" class="w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xl flex items-center justify-center" aria-label="ভয়েসে বলুন" title="ভয়েসে বলুন">🎙️</button>
-      <button id="aiParseBtn" class="w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-full sm:rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xl font-bold flex items-center justify-center" aria-label="AI দিয়ে বুঝে ফরমে বসান" title="AI দিয়ে বুঝে ফরমে বসান">✦</button>
+      <button id="aiParseBtn" class="w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-full sm:rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xl font-bold flex items-center justify-center" aria-label="AI দিয়ে বুঝে ফরমে বসান" title="AI দিয়ে বুঝে ফরমে বসান"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
     </div>
     <p class="text-xs text-gray-400 mt-1.5" data-i18n="aiEnterHint">Enter চাপলেও চলবে — ফরমে বসিয়ে যাচাই করে সংরক্ষণ করুন।</p>
     <p id="micStatus" class="text-xs text-gray-500 mt-1 hidden"></p>
@@ -275,7 +303,7 @@
 
   <!-- AI Advice -->
   <section class="card mt-4 p-4 sm:p-5 border-l-4 border-amber-500">
-    <h2 class="font-bold text-amber-700 text-base sm:text-lg">✦ <span data-i18n="adviceTitle">AI পরামর্শ</span></h2>
+    <h2 class="font-bold text-amber-700 text-base sm:text-lg"><svg class="inline-block w-5 h-5" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg> <span data-i18n="adviceTitle">AI পরামর্শ</span></h2>
     <ul id="adviceList" class="mt-2 space-y-2 text-sm list-disc pl-5 break-words"></ul>
   </section>
 
@@ -383,8 +411,8 @@
   <section class="card mt-4 p-4 sm:p-5">
     <h3 class="font-bold text-base sm:text-lg" data-i18n="themeTitle">থিম</h3>
     <button id="themeSettingBtn" type="button" class="w-full mt-3 flex items-center justify-between gap-2 border rounded-xl px-4 py-3 font-semibold text-left">
-      <span id="themeSettingLabel">🌙 ডার্ক মোড চালু করুন</span>
-      <span id="themeSettingState" class="text-sm text-gray-500 shrink-0">লাইট মোড</span>
+      <span id="themeSettingLabel">🌙 ডার্ক মোড</span>
+      <span id="themeSettingSwitch" class="relative w-12 h-7 shrink-0 rounded-full bg-gray-300 transition-colors" aria-hidden="true"><span id="themeSettingKnob" class="absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow transition-all"></span></span>
     </button>
   </section>
   <section id="settingsAdminSection" class="card mt-4 p-4 sm:p-5 hidden">
