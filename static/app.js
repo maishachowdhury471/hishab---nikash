@@ -711,6 +711,9 @@ async function onNativeGoogleSignIn() {
   }
   let user;
   try {
+    // v10.19: clear any cached native session FIRST, so Android shows the
+    // full account picker instead of silently reusing the last account.
+    try { await GA.signOut(); } catch (e) { /* no session to clear */ }
     user = await GA.signIn();
   } catch (e) {
     const msg = (e && e.message) ? e.message : String(e);
@@ -831,15 +834,20 @@ async function initGoogle(forceLogin) {
     $("googleNote").classList.remove("hidden");
   }
 }
-function logout() {
+async function logout() {
   currentUser = null;
   closeProfileDropdown();
   $("settingsScreen").classList.add("hidden");
-  // Best effort: also sign out of native Google inside the APK, so the
-  // next sign-in shows the account chooser again. Never block logout.
+  // v10.19: WAIT for the native Google sign-out (APK). The old
+  // fire-and-forget call could still be running when the user tapped
+  // login again, so Android handed back the old account without ever
+  // showing the account picker. 3s cap so logout never stalls.
   try {
     const GA = nativeGooglePlugin();
-    if (GA && GA.signOut) GA.signOut().catch(() => {});
+    if (GA && GA.signOut) {
+      const p = GA.signOut().catch(() => {});
+      await Promise.race([p, new Promise((r) => setTimeout(r, 3000))]);
+    }
   } catch (e) { /* ignore */ }
   try {
     localStorage.removeItem("hn-token");
