@@ -106,6 +106,34 @@
   html.dark #profileDropdown { border-color: #374151 !important; color: #f3f4f6 !important; }
   html.dark #profileDropdown .drop-item:hover { background: #374151 !important; }
   html.dark #profileDropdown .border-gray-200 { border-color: #374151 !important; }
+
+  /* Bottom drawer (v10.20): main screen = hisab-writing section only;
+     every other section lives in this sheet. Palette colours. */
+  #drawerBar { position: fixed; left: .75rem; right: .75rem; bottom: calc(.75rem + env(safe-area-inset-bottom)); z-index: 30; max-width: 46.5rem; margin: 0 auto; background: #235347; color: #DAF1DE; border-radius: 1.25rem; padding: .55rem 1rem .8rem; box-shadow: 0 10px 30px rgba(11,43,38,.35); display: flex; flex-direction: column; align-items: center; gap: .3rem; }
+  #drawerBar:active { background: #163832; }
+  .drawer-bar-handle { width: 2.5rem; height: .3rem; border-radius: 999px; background: rgba(218,241,222,.55); }
+  #drawerBackdrop { position: fixed; inset: 0; z-index: 40; background: rgba(11,43,38,.5); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+  #drawerBackdrop.open { opacity: 1; pointer-events: auto; }
+  #drawerSheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-width: 48rem; margin: 0 auto; height: 88vh; height: 88dvh; background: #DAF1DE; border-radius: 1.5rem 1.5rem 0 0; box-shadow: 0 -12px 40px rgba(11,43,38,.3); transform: translateY(105%); visibility: hidden; transition: transform .3s ease, visibility 0s linear .3s; display: flex; flex-direction: column; }
+  #drawerSheet.open { transform: translateY(0); visibility: visible; transition: transform .3s ease; }
+  html.dark #drawerSheet { background: #0B2B26; }
+  #drawerHeader { padding-top: .6rem; border-bottom: 1px solid #c3ddc9; }
+  html.dark #drawerHeader { border-bottom-color: #235347; }
+  .drawer-sheet-handle { display: block; width: 2.5rem; height: .3rem; border-radius: 999px; background: #8EB69B; margin: 0 auto .5rem; }
+  .drawer-head-btn { width: 2.5rem; height: 2.5rem; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #c3ddc9; color: #235347; flex-shrink: 0; }
+  html.dark .drawer-head-btn { background: #163832; border-color: #235347; color: #DAF1DE; }
+  .drawer-head-btn svg { width: 1.2rem; height: 1.2rem; }
+  #drawerContent { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .drawer-menu-btn { display: flex; align-items: center; gap: .75rem; width: 100%; background: #fff; border: 1px solid #c3ddc9; border-radius: 1rem; padding: .8rem .9rem; margin-top: .6rem; color: #163832; text-align: left; }
+  .drawer-menu-btn:active { background: #eef7f0; }
+  html.dark .drawer-menu-btn { background: #163832; border-color: #235347; color: #DAF1DE; }
+  html.dark .drawer-menu-btn:active { background: #235347; }
+  .drawer-menu-icon { display: flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: .8rem; background: #DAF1DE; color: #235347; flex-shrink: 0; }
+  html.dark .drawer-menu-icon { background: #235347; color: #DAF1DE; }
+  .drawer-menu-icon svg { width: 1.35rem; height: 1.35rem; }
+  .drawer-menu-chevron { width: 1.1rem; height: 1.1rem; color: #8EB69B; flex-shrink: 0; }
+  #saveToast { position: fixed; left: 50%; transform: translateX(-50%) translateY(1rem); bottom: calc(6rem + env(safe-area-inset-bottom)); z-index: 35; background: #163832; color: #DAF1DE; font-weight: 700; padding: .7rem 1.2rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(11,43,38,.35); opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease; max-width: calc(100vw - 2rem); text-align: center; }
+  #saveToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 <script>
   /* Apply saved theme before first paint: saved choice wins, else system preference. */
@@ -197,39 +225,13 @@
   </section>
 </div>
 
-<main id="appMain" class="max-w-3xl mx-auto w-full px-3 sm:px-4 pb-16">
+<main id="appMain" class="max-w-3xl mx-auto w-full px-3 sm:px-4 pb-24">
 
   <!-- Maintenance banner (staff only, while maintenance mode is on) -->
   <div id="maintBanner" class="hidden mt-4 bg-amber-50 border border-amber-300 rounded-lg p-3 text-sm text-amber-800 break-words"><span data-i18n="maintBanner">⚠️ রক্ষণাবেক্ষণ মোড চালু আছে — সাধারণ ব্যবহারকারীরা এখন অ্যাপ ব্যবহার করতে পারছেন না।</span> <span id="maintBannerMsg"></span></div>
 
   <!-- Offline banner (shown when offline, or while pending entries sync) -->
   <div id="offlineBanner" class="hidden mt-4 bg-amber-50 border border-amber-300 rounded-lg p-3 text-sm text-amber-800 break-words"><span id="offlineBannerText"></span></div>
-
-  <!-- Month selector -->
-  <section class="card mt-4 p-4 sm:p-5">
-    <div class="flex items-center justify-between gap-2">
-      <button id="prevMonth" class="w-11 h-11 shrink-0 rounded-full bg-gray-100 hover:bg-gray-200 text-xl font-bold flex items-center justify-center" aria-label="previous month">‹</button>
-      <div class="text-center flex-1 min-w-0 px-1">
-        <div id="monthLabel" class="text-base sm:text-lg font-bold truncate">—</div>
-        <input type="month" id="monthInput" class="border rounded-lg px-2 py-1.5 mt-1.5 text-sm w-full max-w-[12rem] mx-auto block text-center bg-white">
-      </div>
-      <button id="nextMonth" class="w-11 h-11 shrink-0 rounded-full bg-gray-100 hover:bg-gray-200 text-xl font-bold flex items-center justify-center" aria-label="next month">›</button>
-    </div>
-    <div class="grid grid-cols-3 gap-1.5 sm:gap-2 mt-4 text-center">
-      <div class="bg-emerald-50 rounded-lg p-2 sm:p-3 min-w-0">
-        <div class="text-[11px] sm:text-xs text-gray-500 truncate" data-i18n="income">আয়</div>
-        <div id="sumIncome" class="stat-amount font-bold text-emerald-700 text-base sm:text-lg leading-snug break-words">৳০</div>
-      </div>
-      <div class="bg-red-50 rounded-lg p-2 sm:p-3 min-w-0">
-        <div class="text-[11px] sm:text-xs text-gray-500 truncate" data-i18n="expense">খরচ</div>
-        <div id="sumExpense" class="stat-amount font-bold text-red-600 text-base sm:text-lg leading-snug break-words">৳০</div>
-      </div>
-      <div class="bg-blue-50 rounded-lg p-2 sm:p-3 min-w-0">
-        <div class="text-[11px] sm:text-xs text-gray-500 truncate" data-i18n="savings">সঞ্চয়</div>
-        <div id="sumSavings" class="stat-amount font-bold text-blue-700 text-base sm:text-lg leading-snug break-words">৳০</div>
-      </div>
-    </div>
-  </section>
 
   <!-- AI quick entry -->
   <section id="aiCard" class="card mt-4 p-4 sm:p-5 border-l-4 border-emerald-600">
@@ -284,85 +286,180 @@
     <button id="zeroDayBtn" type="button" class="hidden w-full mt-3 bg-gray-100 hover:bg-gray-200 rounded-lg py-3 font-semibold text-sm sm:text-base" data-i18n="zeroDayBtn">আজ কোনো খরচ/আয় নেই</button>
   </section>
 
-  <!-- Overspend warnings -->
-  <section id="overspendBox" class="hidden mt-4"></section>
-
-  <!-- Daily list -->
-  <section class="card mt-4 p-4 sm:p-5">
-    <h2 class="font-bold text-base sm:text-lg" data-i18n="dailyList">এই মাসের হিসাব</h2>
-    <div id="entryList" class="mt-2 divide-y"></div>
-    <p id="emptyList" class="hidden text-center text-gray-400 py-6" data-i18n="emptyList">এই মাসে এখনো কোনো হিসাব নেই।</p>
-  </section>
-
-  <!-- Month summary by category -->
-  <section class="card mt-4 p-4 sm:p-5">
-    <h2 class="font-bold text-base sm:text-lg" data-i18n="summaryTitle">মাসের সারসংক্ষেপ</h2>
-    <div id="categoryBars" class="mt-3 space-y-3"></div>
-    <p id="emptySummary" class="hidden text-center text-gray-400 py-4" data-i18n="emptyList">এই মাসে এখনো কোনো হিসাব নেই।</p>
-  </section>
-
-  <!-- AI Advice -->
-  <section class="card mt-4 p-4 sm:p-5 border-l-4 border-amber-500">
-    <h2 class="font-bold text-amber-700 text-base sm:text-lg"><svg class="inline-block w-5 h-5" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg> <span data-i18n="adviceTitle">AI পরামর্শ</span></h2>
-    <ul id="adviceList" class="mt-2 space-y-2 text-sm list-disc pl-5 break-words"></ul>
-  </section>
-
-  <!-- Daily reminder notifications -->
-  <section class="card mt-4 p-4 sm:p-5 border-l-4 border-amber-500" id="notifySection">
-    <h2 class="font-bold text-amber-700 text-base sm:text-lg">🔔 <span data-i18n="notifyTitle">প্রতিদিনের হিসাবের রিমাইন্ডার</span></h2>
-    <p class="text-sm text-gray-500 mt-1 break-words" data-i18n="notifyText">১ দিনের বেশি হিসাব না লিখলে সকাল ৯টায় মনে করিয়ে দেওয়া হবে — “আজকের দিনটাও তোমার দৈনন্দিন হিসাবের মধ্যে পড়ে, এখনই হিসাব লিখে ফেলো।”</p>
-    <div class="flex gap-2 mt-3">
-      <button id="notifyEnableBtn" type="button" class="flex-1 min-w-0 btn-primary rounded-lg py-3 font-bold" data-i18n="notifyEnable">রিমাইন্ডার চালু করো</button>
-      <button id="notifyDisableBtn" type="button" class="hidden flex-1 min-w-0 bg-gray-200 hover:bg-gray-300 rounded-lg py-3 font-semibold" data-i18n="notifyDisable">রিমাইন্ডার বন্ধ করো</button>
+  <!-- Bottom drawer (v10.20): the main screen keeps only the
+       hisab-writing section (AI quick entry + form above); every
+       other section lives in this sheet, opened from the bar. -->
+  <button id="drawerBar" type="button" aria-label="আরো সেকশন">
+    <span class="drawer-bar-handle" aria-hidden="true"></span>
+    <span class="flex items-center gap-1.5 font-bold">
+      <span data-i18n="drawerTitle">আরো সেকশন</span>
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+    </span>
+  </button>
+  <div id="drawerBackdrop"></div>
+  <div id="drawerSheet" role="dialog" aria-modal="true" aria-labelledby="drawerTitleText">
+    <div id="drawerHeader">
+      <span class="drawer-sheet-handle" aria-hidden="true"></span>
+      <div class="flex items-center gap-2 px-3 sm:px-4 pb-3">
+        <button id="drawerBackBtn" type="button" class="drawer-head-btn hidden" aria-label="ফিরে যাও"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <h2 id="drawerTitleText" class="font-bold text-base sm:text-lg flex-1 min-w-0 truncate">আরো সেকশন</h2>
+        <button id="drawerCloseBtn" type="button" class="drawer-head-btn" aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
     </div>
-    <p id="notifyStatus" class="text-sm text-gray-500 mt-2 break-words"></p>
-    <div id="missedCard" class="hidden mt-3 bg-amber-50 border border-amber-300 rounded-lg p-3">
-      <p class="font-bold text-amber-800 break-words" data-i18n="missedTitle">⚠️ আজকের হিসাব এখনো লেখা হয়নি</p>
-      <p id="missedDates" class="text-sm mt-1 break-words"></p>
-      <button id="missedGoBtn" type="button" class="mt-3 w-full btn-primary rounded-lg py-2.5 font-bold" data-i18n="missedBtn">আজকের হিসাব লিখুন</button>
-    </div>
-    <div class="mt-4">
-      <h3 class="font-semibold text-sm sm:text-base" data-i18n="historyTitle">রিমাইন্ডারের ইতিহাস</h3>
-      <ul id="reminderHistory" class="mt-2 space-y-2 text-sm"></ul>
-      <p id="emptyHistory" class="text-center text-gray-400 py-3 text-sm" data-i18n="historyEmpty">এখনো কোনো রিমাইন্ডার আসেনি।</p>
-    </div>
-  </section>
+    <div id="drawerContent">
+      <div id="drawerMenu" class="px-3 sm:px-4 pb-6">
+        <button type="button" class="drawer-menu-btn" data-panel="month" data-title="drawerMonth">
+          <span class="drawer-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+          <span class="flex-1 min-w-0 text-left font-semibold" data-i18n="drawerMonth">মাসের আয়-খরচ-সঞ্চয়</span>
+          <svg class="drawer-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button type="button" class="drawer-menu-btn" data-panel="entries" data-title="dailyList">
+          <span class="drawer-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+          <span class="flex-1 min-w-0 text-left font-semibold" data-i18n="dailyList">এই মাসের হিসাব</span>
+          <svg class="drawer-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button type="button" class="drawer-menu-btn" data-panel="summary" data-title="summaryTitle">
+          <span class="drawer-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg></span>
+          <span class="flex-1 min-w-0 text-left font-semibold" data-i18n="summaryTitle">মাসের সারসংক্ষেপ</span>
+          <svg class="drawer-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button type="button" class="drawer-menu-btn" data-panel="compare" data-title="compareTitle">
+          <span class="drawer-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></span>
+          <span class="flex-1 min-w-0 text-left font-semibold" data-i18n="compareTitle">গত মাসের সাথে তুলনা</span>
+          <svg class="drawer-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button type="button" class="drawer-menu-btn" data-panel="advice" data-title="adviceTitle">
+          <span class="drawer-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg></span>
+          <span class="flex-1 min-w-0 text-left font-semibold" data-i18n="adviceTitle">AI পরামর্শ</span>
+          <svg class="drawer-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button type="button" class="drawer-menu-btn" data-panel="reminder" data-title="drawerReminder">
+          <span class="drawer-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+          <span class="flex-1 min-w-0 text-left font-semibold" data-i18n="drawerReminder">রিমাইন্ডার</span>
+          <svg class="drawer-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button type="button" class="drawer-menu-btn" id="drawerMenuInstall" data-panel="install" data-title="drawerInstall">
+          <span class="drawer-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg></span>
+          <span class="flex-1 min-w-0 text-left font-semibold" data-i18n="drawerInstall">ফোনে অ্যাপ হিসেবে বসান</span>
+          <svg class="drawer-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
 
-  <!-- Comparison -->
-  <section class="card mt-4 p-4 sm:p-5">
-    <h2 class="font-bold text-base sm:text-lg" data-i18n="compareTitle">গত মাসের সাথে তুলনা</h2>
-    <div id="compareCards" class="grid grid-cols-3 gap-1.5 sm:gap-2 mt-3 text-center"></div>
-    <div class="overflow-x-auto mt-3 -mx-1 px-1">
-      <table class="w-full min-w-[460px] text-sm">
-        <thead>
-          <tr class="text-left text-gray-500 border-b">
-            <th class="py-2 pr-2" data-i18n="colCategory">খাত</th>
-            <th class="py-2 px-1 text-right whitespace-nowrap" data-i18n="colThis">এই মাস</th>
-            <th class="py-2 px-1 text-right whitespace-nowrap" data-i18n="colLast">গত মাস</th>
-            <th class="py-2 pl-1 text-right whitespace-nowrap" data-i18n="colDiff">পার্থক্য</th>
-          </tr>
-        </thead>
-        <tbody id="compareTable"></tbody>
-      </table>
+        <!-- Developer footer — very bottom of the app -->
+        <footer class="developer-footer card mt-6 p-4 sm:p-5 text-center">
+          <p class="text-sm text-gray-500" data-i18n="developedBy">এই অ্যাপটি ডেভেলপ করেছেন</p>
+          <p class="mt-1">
+            <a href="https://nabinurislamroni.me" target="_blank" rel="noopener" class="font-bold text-emerald-700 hover:underline text-base sm:text-lg break-words">Nabinur Islam Roni</a>
+          </p>
+          <p class="text-xs text-gray-400 mt-2">Hisab Nikash • <span data-i18n="footer">আপনার হিসাব, আপনার হাতে</span></p>
+        </footer>
+      </div>
+      <div class="drawer-panel hidden px-3 sm:px-4 pb-6" data-panel="month">
+        <!-- Month selector -->
+        <section class="card mt-4 p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2">
+            <button id="prevMonth" class="w-11 h-11 shrink-0 rounded-full bg-gray-100 hover:bg-gray-200 text-xl font-bold flex items-center justify-center" aria-label="previous month">‹</button>
+            <div class="text-center flex-1 min-w-0 px-1">
+              <div id="monthLabel" class="text-base sm:text-lg font-bold truncate">—</div>
+              <input type="month" id="monthInput" class="border rounded-lg px-2 py-1.5 mt-1.5 text-sm w-full max-w-[12rem] mx-auto block text-center bg-white">
+            </div>
+            <button id="nextMonth" class="w-11 h-11 shrink-0 rounded-full bg-gray-100 hover:bg-gray-200 text-xl font-bold flex items-center justify-center" aria-label="next month">›</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 sm:gap-2 mt-4 text-center">
+            <div class="bg-emerald-50 rounded-lg p-2 sm:p-3 min-w-0">
+              <div class="text-[11px] sm:text-xs text-gray-500 truncate" data-i18n="income">আয়</div>
+              <div id="sumIncome" class="stat-amount font-bold text-emerald-700 text-base sm:text-lg leading-snug break-words">৳০</div>
+            </div>
+            <div class="bg-red-50 rounded-lg p-2 sm:p-3 min-w-0">
+              <div class="text-[11px] sm:text-xs text-gray-500 truncate" data-i18n="expense">খরচ</div>
+              <div id="sumExpense" class="stat-amount font-bold text-red-600 text-base sm:text-lg leading-snug break-words">৳০</div>
+            </div>
+            <div class="bg-blue-50 rounded-lg p-2 sm:p-3 min-w-0">
+              <div class="text-[11px] sm:text-xs text-gray-500 truncate" data-i18n="savings">সঞ্চয়</div>
+              <div id="sumSavings" class="stat-amount font-bold text-blue-700 text-base sm:text-lg leading-snug break-words">৳০</div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="drawer-panel hidden px-3 sm:px-4 pb-6" data-panel="entries">
+        <!-- Daily list -->
+        <section class="card mt-4 p-4 sm:p-5">
+          <h2 class="font-bold text-base sm:text-lg" data-i18n="dailyList">এই মাসের হিসাব</h2>
+          <div id="entryList" class="mt-2 divide-y"></div>
+          <p id="emptyList" class="hidden text-center text-gray-400 py-6" data-i18n="emptyList">এই মাসে এখনো কোনো হিসাব নেই।</p>
+        </section>
+      </div>
+      <div class="drawer-panel hidden px-3 sm:px-4 pb-6" data-panel="summary">
+        <!-- Month summary by category -->
+        <section class="card mt-4 p-4 sm:p-5">
+          <h2 class="font-bold text-base sm:text-lg" data-i18n="summaryTitle">মাসের সারসংক্ষেপ</h2>
+          <div id="categoryBars" class="mt-3 space-y-3"></div>
+          <p id="emptySummary" class="hidden text-center text-gray-400 py-4" data-i18n="emptyList">এই মাসে এখনো কোনো হিসাব নেই।</p>
+        </section>
+      </div>
+      <div class="drawer-panel hidden px-3 sm:px-4 pb-6" data-panel="compare">
+        <!-- Comparison -->
+        <section class="card mt-4 p-4 sm:p-5">
+          <h2 class="font-bold text-base sm:text-lg" data-i18n="compareTitle">গত মাসের সাথে তুলনা</h2>
+          <div id="compareCards" class="grid grid-cols-3 gap-1.5 sm:gap-2 mt-3 text-center"></div>
+          <div class="overflow-x-auto mt-3 -mx-1 px-1">
+            <table class="w-full min-w-[460px] text-sm">
+              <thead>
+                <tr class="text-left text-gray-500 border-b">
+                  <th class="py-2 pr-2" data-i18n="colCategory">খাত</th>
+                  <th class="py-2 px-1 text-right whitespace-nowrap" data-i18n="colThis">এই মাস</th>
+                  <th class="py-2 px-1 text-right whitespace-nowrap" data-i18n="colLast">গত মাস</th>
+                  <th class="py-2 pl-1 text-right whitespace-nowrap" data-i18n="colDiff">পার্থক্য</th>
+                </tr>
+              </thead>
+              <tbody id="compareTable"></tbody>
+            </table>
+          </div>
+          <p id="emptyCompare" class="hidden text-center text-gray-400 py-4" data-i18n="emptyCompare">তুলনা করার মতো গত মাসের হিসাব নেই।</p>
+        </section>
+      </div>
+      <div class="drawer-panel hidden px-3 sm:px-4 pb-6" data-panel="advice">
+        <!-- Overspend warnings -->
+        <section id="overspendBox" class="hidden mt-4"></section>
+
+        <!-- AI Advice -->
+        <section class="card mt-4 p-4 sm:p-5 border-l-4 border-amber-500">
+          <h2 class="font-bold text-amber-700 text-base sm:text-lg"><svg class="inline-block w-5 h-5" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg> <span data-i18n="adviceTitle">AI পরামর্শ</span></h2>
+          <ul id="adviceList" class="mt-2 space-y-2 text-sm list-disc pl-5 break-words"></ul>
+        </section>
+      </div>
+      <div class="drawer-panel hidden px-3 sm:px-4 pb-6" data-panel="reminder">
+        <!-- Daily reminder notifications -->
+        <section class="card mt-4 p-4 sm:p-5 border-l-4 border-amber-500" id="notifySection">
+          <h2 class="font-bold text-amber-700 text-base sm:text-lg">🔔 <span data-i18n="notifyTitle">প্রতিদিনের হিসাবের রিমাইন্ডার</span></h2>
+          <p class="text-sm text-gray-500 mt-1 break-words" data-i18n="notifyText">১ দিনের বেশি হিসাব না লিখলে সকাল ৯টায় মনে করিয়ে দেওয়া হবে — “আজকের দিনটাও তোমার দৈনন্দিন হিসাবের মধ্যে পড়ে, এখনই হিসাব লিখে ফেলো।”</p>
+          <div class="flex gap-2 mt-3">
+            <button id="notifyEnableBtn" type="button" class="flex-1 min-w-0 btn-primary rounded-lg py-3 font-bold" data-i18n="notifyEnable">রিমাইন্ডার চালু করো</button>
+            <button id="notifyDisableBtn" type="button" class="hidden flex-1 min-w-0 bg-gray-200 hover:bg-gray-300 rounded-lg py-3 font-semibold" data-i18n="notifyDisable">রিমাইন্ডার বন্ধ করো</button>
+          </div>
+          <p id="notifyStatus" class="text-sm text-gray-500 mt-2 break-words"></p>
+          <div id="missedCard" class="hidden mt-3 bg-amber-50 border border-amber-300 rounded-lg p-3">
+            <p class="font-bold text-amber-800 break-words" data-i18n="missedTitle">⚠️ আজকের হিসাব এখনো লেখা হয়নি</p>
+            <p id="missedDates" class="text-sm mt-1 break-words"></p>
+            <button id="missedGoBtn" type="button" class="mt-3 w-full btn-primary rounded-lg py-2.5 font-bold" data-i18n="missedBtn">আজকের হিসাব লিখুন</button>
+          </div>
+          <div class="mt-4">
+            <h3 class="font-semibold text-sm sm:text-base" data-i18n="historyTitle">রিমাইন্ডারের ইতিহাস</h3>
+            <ul id="reminderHistory" class="mt-2 space-y-2 text-sm"></ul>
+            <p id="emptyHistory" class="text-center text-gray-400 py-3 text-sm" data-i18n="historyEmpty">এখনো কোনো রিমাইন্ডার আসেনি।</p>
+          </div>
+        </section>
+      </div>
+      <div class="drawer-panel hidden px-3 sm:px-4 pb-6" data-panel="install">
+        <!-- PWA install hint — PWA only (v10.18): hidden inside the APK, where
+             the app is already installed, so it never tells an APK user to install it. -->
+        <section id="installSection" class="bg-emerald-50 border border-emerald-200 rounded-2xl mt-4 p-4 sm:p-5 text-sm">
+          <p class="font-semibold text-emerald-800" data-i18n="installTitle">📱 ফোনে অ্যাপ হিসেবে বসান</p>
+          <p class="text-gray-600 mt-1 break-words" data-i18n="installHint">ব্রাউজারের মেনু থেকে “Add to Home screen” / “হোম স্ক্রিনে যোগ করুন” চাপুন — তাহলে অ্যাপের মতো খুলবে। ইন্টারনেট না থাকলেও হিসাব দেখা ও লেখা যাবে।</p>
+        </section>
+      </div>
     </div>
-    <p id="emptyCompare" class="hidden text-center text-gray-400 py-4" data-i18n="emptyCompare">তুলনা করার মতো গত মাসের হিসাব নেই।</p>
-  </section>
-
-  <!-- PWA install hint — PWA only (v10.18): hidden inside the APK, where
-       the app is already installed, so it never tells an APK user to install it. -->
-  <section id="installSection" class="bg-emerald-50 border border-emerald-200 rounded-2xl mt-4 p-4 sm:p-5 text-sm">
-    <p class="font-semibold text-emerald-800" data-i18n="installTitle">📱 ফোনে অ্যাপ হিসেবে বসান</p>
-    <p class="text-gray-600 mt-1 break-words" data-i18n="installHint">ব্রাউজারের মেনু থেকে “Add to Home screen” / “হোম স্ক্রিনে যোগ করুন” চাপুন — তাহলে অ্যাপের মতো খুলবে। ইন্টারনেট না থাকলেও হিসাব দেখা ও লেখা যাবে।</p>
-  </section>
-
-  <!-- Developer footer — very bottom of the app -->
-  <footer class="developer-footer card mt-6 p-4 sm:p-5 text-center">
-    <p class="text-sm text-gray-500" data-i18n="developedBy">এই অ্যাপটি ডেভেলপ করেছেন</p>
-    <p class="mt-1">
-      <a href="https://nabinurislamroni.me" target="_blank" rel="noopener" class="font-bold text-emerald-700 hover:underline text-base sm:text-lg break-words">Nabinur Islam Roni</a>
-    </p>
-    <p class="text-xs text-gray-400 mt-2">Hisab Nikash • <span data-i18n="footer">আপনার হিসাব, আপনার হাতে</span></p>
-  </footer>
+  </div>
+  <div id="saveToast" role="status"></div>
 </main>
 
 <!-- Admin dashboard (staff only — admin + time-limited support) -->

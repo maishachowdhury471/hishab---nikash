@@ -124,6 +124,10 @@ const I18N = {
     selfRowNote: "নিজের রোল বদলানো যায় না।",
     mainAdminNote: "মূল অ্যাডমিনের রোল বদলানো যায় না।",
     neverActive: "এখনো সক্রিয় হননি",
+    drawerTitle: "আরো সেকশন", drawerMonth: "মাসের আয়-খরচ-সঞ্চয়",
+    drawerReminder: "রিমাইন্ডার", drawerInstall: "ফোনে অ্যাপ হিসেবে বসান",
+    savedOk: "সংরক্ষণ হয়েছে ✓",
+    savedOffline: "অফলাইনে সংরক্ষণ হয়েছে — ইন্টারনেট এলেই পাঠানো হবে",
   },
   en: {
     appTitle: "Hisab Nikash", appSubtitle: "Smart daily income-expense tracker",
@@ -230,6 +234,10 @@ const I18N = {
     selfRowNote: "You cannot change your own role.",
     mainAdminNote: "The main admin's role cannot be changed.",
     neverActive: "Not active yet",
+    drawerTitle: "More sections", drawerMonth: "Income, expense & savings",
+    drawerReminder: "Reminder", drawerInstall: "Install as app",
+    savedOk: "Saved ✓",
+    savedOffline: "Saved offline — will send when the internet returns",
   },
 };
 
@@ -270,6 +278,7 @@ const t = (key) => (I18N[lang] && I18N[lang][key]) || I18N.bn[key] || key;
    entries, summary and reminders. The JWT lives in localStorage; any
    401 clears it and shows the login screen again. */
 let currentUser = null;
+let drawerTitleKey = "drawerTitle"; // i18n key of the open drawer view (v10.20)
 function getToken() {
   try { return localStorage.getItem("hn-token"); } catch (e) { return null; }
 }
@@ -374,7 +383,9 @@ function showApp() {
   $("settingsScreen").classList.add("hidden");
   // v10.18: the "install as app" hint is for the PWA only — inside the APK
   // the app is already installed, so the section stays hidden there.
+  // v10.20: it lives in the drawer now — hide its menu button there too.
   $("installSection").classList.toggle("hidden", isCapacitor());
+  $("drawerMenuInstall").classList.toggle("hidden", isCapacitor());
   renderProfile();
   updateAdminUI();
 }
@@ -835,6 +846,7 @@ async function initGoogle(forceLogin) {
   }
 }
 async function logout() {
+  closeDrawer();
   currentUser = null;
   closeProfileDropdown();
   $("settingsScreen").classList.add("hidden");
@@ -1188,6 +1200,8 @@ function applyLang() {
   document.querySelectorAll("[data-i18n]").forEach((el) => { const k = el.dataset.i18n; const v = (I18N[lang] && I18N[lang][k]) || I18N.bn[k]; if (v) el.textContent = v; });
   document.querySelectorAll("[data-i18n-ph]").forEach((el) => { const k = el.dataset.i18nPh; const v = (I18N[lang] && I18N[lang][k]) || I18N.bn[k]; if (v) el.placeholder = v; });
   $("langToggle").textContent = lang === "bn" ? "EN" : "বাং";
+  const dt = $("drawerTitleText");
+  if (dt) dt.textContent = t(drawerTitleKey);
   // Icon-only AI buttons: keep their accessible labels in sync with language.
   $("aiParseBtn").setAttribute("aria-label", t("parseBtnLabel"));
   $("aiParseBtn").setAttribute("title", t("parseBtnLabel"));
@@ -1338,6 +1352,7 @@ $("entryForm").addEventListener("submit", async (e) => {
     return;
   }
   resetForm();
+  showSaveToast(t("savedOk")); // the list lives in the drawer now (v10.20)
   loadAll();
   checkReminders();
   flushPendingQueue();
@@ -1346,6 +1361,7 @@ $("entryForm").addEventListener("submit", async (e) => {
 });
 
 function startEdit(entry) {
+  closeDrawer(); // the form is on the main screen (v10.20)
   $("editId").value = entry.id;
   $("formTitle").textContent = t("editEntry");
   $("cancelEdit").classList.remove("hidden");
@@ -2190,6 +2206,7 @@ function saveEntryOffline(id, payload) {
   saveMonthCache(curMonth, entriesCache, summaryCache);
   rememberNewestEntryDate();
   resetForm();
+  showSaveToast(t("savedOffline")); // the list lives in the drawer now (v10.20)
   renderAll();
   updateOfflineBanner();
   checkReminders();
@@ -2752,6 +2769,7 @@ async function disableReminders() {
 $("notifyEnableBtn").addEventListener("click", enableReminders);
 $("notifyDisableBtn").addEventListener("click", disableReminders);
 $("missedGoBtn").addEventListener("click", () => {
+  closeDrawer(); // the form is on the main screen (v10.20)
   $("entryDate").value = new Date().toISOString().slice(0, 10);
   $("entryForm").scrollIntoView({ behavior: "smooth" });
   $("amount").focus();
@@ -2805,6 +2823,84 @@ $("adminUserList").addEventListener("click", (ev) => {
   if (!btn || btn.disabled) return;
   applyRoleChange(Number(btn.dataset.roleApply), btn);
 });
+
+/* ---------------- bottom drawer (v10.20) ---------------- */
+// The main screen keeps only the hisab-writing section (AI quick entry +
+// form). Every other section lives in this bottom sheet: tap the bar at
+// the bottom, pick a section, it opens inside the sheet.
+function openDrawer() {
+  $("drawerBackdrop").classList.add("open");
+  $("drawerSheet").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function closeDrawer() {
+  const sheet = $("drawerSheet");
+  if (!sheet || !sheet.classList.contains("open")) return;
+  $("drawerBackdrop").classList.remove("open");
+  sheet.classList.remove("open");
+  sheet.style.transform = "";
+  document.body.style.overflow = "";
+  showDrawerMenu();
+}
+function showDrawerMenu() {
+  drawerTitleKey = "drawerTitle";
+  $("drawerTitleText").textContent = t(drawerTitleKey);
+  $("drawerBackBtn").classList.add("hidden");
+  $("drawerMenu").classList.remove("hidden");
+  document.querySelectorAll(".drawer-panel").forEach((p) => p.classList.add("hidden"));
+  $("drawerContent").scrollTop = 0;
+}
+function showDrawerPanel(name, titleKey) {
+  drawerTitleKey = titleKey;
+  $("drawerTitleText").textContent = t(titleKey);
+  $("drawerBackBtn").classList.remove("hidden");
+  $("drawerMenu").classList.add("hidden");
+  document.querySelectorAll(".drawer-panel").forEach((p) => {
+    p.classList.toggle("hidden", p.dataset.panel !== name);
+  });
+  $("drawerContent").scrollTop = 0;
+}
+let saveToastTimer = null;
+function showSaveToast(msg) {
+  const toast = $("saveToast");
+  if (!toast) return;
+  toast.textContent = msg;
+  toast.classList.add("show");
+  clearTimeout(saveToastTimer);
+  saveToastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+}
+$("drawerBar").addEventListener("click", openDrawer);
+$("drawerBackdrop").addEventListener("click", closeDrawer);
+$("drawerCloseBtn").addEventListener("click", closeDrawer);
+$("drawerBackBtn").addEventListener("click", showDrawerMenu);
+$("drawerMenu").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-panel]");
+  if (btn) showDrawerPanel(btn.dataset.panel, btn.dataset.title);
+});
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeDrawer(); });
+// Swipe the sheet down by its header to close it.
+(function () {
+  const header = $("drawerHeader");
+  const sheet = $("drawerSheet");
+  let startY = null, dy = 0;
+  header.addEventListener("touchstart", (ev) => {
+    startY = ev.touches[0].clientY; dy = 0; sheet.style.transition = "none";
+  }, { passive: true });
+  header.addEventListener("touchmove", (ev) => {
+    if (startY == null) return;
+    dy = Math.max(0, ev.touches[0].clientY - startY);
+    sheet.style.transform = `translateY(${dy}px)`;
+  }, { passive: true });
+  const endSwipe = () => {
+    if (startY == null) return;
+    startY = null;
+    sheet.style.transition = "";
+    if (dy > 90) closeDrawer();
+    else sheet.style.transform = "";
+  };
+  header.addEventListener("touchend", endSwipe);
+  header.addEventListener("touchcancel", endSwipe);
+})();
 
 resetForm();
 applyLang();
