@@ -772,6 +772,9 @@ def test_admin_export_backup_admin_only():
     counts = rc.json()
     assert counts["entries"] == 1 and counts["users"] >= 3
     assert counts["entries_by_month"] == {THIS_MONTH: 1}
+    assert counts["totals_by_month"][THIS_MONTH] == {"income": 0,
+                                                     "expense": 500}
+    assert len(counts["sha256"]["entries"]) == 64
     re_ = client.get(f"/api/admin/export?part=entries&month={THIS_MONTH}",
                      headers=_h(admin["token"]))
     assert re_.status_code == 200 and len(re_.json()["entries"]) == 1

@@ -27,6 +27,8 @@ API (prefix /api):
   POST   /api/reminders/shown             (auth — record a locally shown reminder)
 Frontend served at / ; manifest at /manifest.json ; sw.js at /sw.js.
 """
+import hashlib
+import json
 import os
 import re
 from calendar import monthrange
@@ -766,22 +768,40 @@ def admin_export(
             "key": s.key, "value": s.value,
         } for s in db.query(SiteSetting).order_by(SiteSetting.key).all()]
 
+    def section_hash(rows):
+        """SHA-256 of a section's canonical JSON, so a copy read back
+        in pieces can be verified byte-for-byte against the server."""
+        canonical = json.dumps(rows, ensure_ascii=False, sort_keys=True,
+                               separators=(",", ":"))
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
     part = (part or "").strip().lower()
     if part == "counts":
         months = {}
-        for (d,) in db.query(Entry.date).all():
-            key = d.strftime("%Y-%m")
+        totals = {}
+        for e in db.query(Entry).all():
+            key = e.date.strftime("%Y-%m")
             months[key] = months.get(key, 0) + 1
+            t = totals.setdefault(key, {"income": 0, "expense": 0})
+            if e.type in t:
+                t[e.type] += e.amount
         return {"exported_at": now.isoformat(),
                 "users": db.query(User).count(),
                 "entries": db.query(Entry).count(),
                 "zero_days": db.query(ZeroDay).count(),
-                "entries_by_month": dict(sorted(months.items()))}
+                "entries_by_month": dict(sorted(months.items())),
+                "totals_by_month": dict(sorted(totals.items())),
+                "sha256": {"users": section_hash(users_out()),
+                           "entries": section_hash(entries_out()),
+                           "zero_days": section_hash(zero_days_out()),
+                           "site_settings": section_hash(settings_out())}}
     if part in ("users", "entries", "zero_days", "site_settings"):
         sections = {"users": users_out, "entries": entries_out,
                     "zero_days": zero_days_out,
                     "site_settings": settings_out}
-        return {"exported_at": now.isoformat(), part: sections[part]()}
+        rows = sections[part]()
+        return {"exported_at": now.isoformat(), part: rows,
+                "sha256": section_hash(rows)}
     if part:
         raise HTTPException(status_code=422, detail="unknown part")
     data = {"exported_at": now.isoformat(), "users": users_out(),
