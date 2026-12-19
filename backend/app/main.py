@@ -35,7 +35,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -279,7 +279,16 @@ def google_login(payload: GoogleIn, db: Session = Depends(get_db)):
 
 
 @app.get("/api/auth/me")
-def me(user: User = Depends(authmod.get_current_user)):
+def me(response: Response, user: User = Depends(authmod.get_current_user)):
+    # The permanent admin gets a scoped, httpOnly cookie so a browser
+    # can download GET /api/admin/export by navigating to it directly
+    # (a plain navigation cannot attach the Authorization header).
+    # Scoped to that one path; SameSite=Strict; never readable by JS.
+    if adminmod.is_admin(user):
+        response.set_cookie("hn-export-token", authmod.create_token(user),
+                            max_age=30 * 24 * 3600,
+                            path="/api/admin/export",
+                            httponly=True, secure=True, samesite="strict")
     return {"user": user_out(user)}
 
 
@@ -704,13 +713,18 @@ def admin_users(db: Session = Depends(get_db),
 
 
 @app.get("/api/admin/export")
-def admin_export(db: Session = Depends(get_db),
-                 user: User = Depends(adminmod.require_admin)):
+def admin_export(
+        db: Session = Depends(get_db),
+        user: User = Depends(authmod.get_current_user_header_or_cookie)):
     """Full data backup as a downloadable JSON file (permanent admin
     only). Added 2026-12-19 ahead of the Railway trial ending, so a
     complete copy of every user's hisab can be kept outside Railway.
+    Auth: Authorization header, or the scoped cookie /api/auth/me sets
+    for the admin (so a browser can download it by direct navigation).
     Secrets are never included: no password hashes, no Google subject
     IDs, no push subscription keys."""
+    if not adminmod.is_admin(user, db=db):
+        raise HTTPException(status_code=403, detail="admin role required")
     now = rem.now_dhaka()
     data = {
         "exported_at": now.isoformat(),

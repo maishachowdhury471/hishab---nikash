@@ -15,7 +15,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from fastapi import Depends, Header, HTTPException
+from fastapi import Cookie, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from .database import get_db
@@ -113,12 +113,9 @@ def decode_token(token: str) -> dict:
                             detail="invalid or expired token")
 
 
-def get_current_user(authorization: str = Header(default=""),
-                     db: Session = Depends(get_db)) -> User:
-    """FastAPI dependency: the logged-in user from `Authorization: Bearer <jwt>`."""
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="login required")
-    payload = decode_token(authorization[7:].strip())
+def user_from_token(token: str, db: Session) -> User:
+    """The user a JWT belongs to (401 if the token or user is invalid)."""
+    payload = decode_token(token.strip())
     try:
         user_id = int(payload.get("sub"))
     except (TypeError, ValueError):
@@ -126,6 +123,15 @@ def get_current_user(authorization: str = Header(default=""),
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=401, detail="user not found")
+    return user
+
+
+def get_current_user(authorization: str = Header(default=""),
+                     db: Session = Depends(get_db)) -> User:
+    """FastAPI dependency: the logged-in user from `Authorization: Bearer <jwt>`."""
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="login required")
+    user = user_from_token(authorization[7:], db)
     # Maintenance mode (v10): staff can still work, everyone else gets
     # 503 with the maintenance message. The login endpoint itself is
     # NOT blocked (google_login does not use this dependency), and
@@ -139,3 +145,22 @@ def get_current_user(authorization: str = Header(default=""),
         raise HTTPException(status_code=503,
                             detail=msg if msg else "maintenance mode")
     return user
+
+
+def get_current_user_header_or_cookie(
+        authorization: str = Header(default=""),
+        hn_export_token: str = Cookie(default="", alias="hn-export-token"),
+        db: Session = Depends(get_db)) -> User:
+    """Like get_current_user, but also accepts the scoped export cookie.
+
+    Only GET /api/admin/export uses this: a browser navigating straight
+    to that URL cannot attach an Authorization header, so /api/auth/me
+    sets an httpOnly, SameSite=Strict cookie scoped to that one path
+    for the permanent admin. No maintenance check here — the export
+    endpoint itself requires the admin role, and admins are never
+    locked out by maintenance mode."""
+    if authorization.startswith("Bearer "):
+        return user_from_token(authorization[7:], db)
+    if hn_export_token:
+        return user_from_token(hn_export_token, db)
+    raise HTTPException(status_code=401, detail="login required")

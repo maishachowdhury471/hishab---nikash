@@ -752,6 +752,19 @@ def test_admin_export_backup_admin_only():
     # Secrets never leave in a backup.
     for u in d["users"]:
         assert "password_hash" not in u and "google_sub" not in u
+    # A browser navigating straight to the export URL cannot attach an
+    # Authorization header, so the scoped cookie works too.
+    r2 = client.get("/api/admin/export",
+                    headers={"Cookie": f"hn-export-token={admin['token']}"})
+    assert r2.status_code == 200, r2.text
+    assert len(r2.json()["entries"]) == 1
+    # /api/auth/me sets that cookie for the admin, never for others.
+    r3 = client.get("/api/auth/me", headers=_h(admin["token"]))
+    assert "hn-export-token=" in r3.headers.get("set-cookie", "")
+    assert "Path=/api/admin/export" in r3.headers.get("set-cookie", "")
+    client.cookies.clear()
+    r4 = client.get("/api/auth/me", headers=_h())
+    assert "hn-export-token=" not in r4.headers.get("set-cookie", "")
 
 
 def test_support_can_view_but_not_change():
