@@ -727,6 +727,31 @@ def test_admin_endpoints_forbidden_for_normal_user():
 def test_admin_endpoints_require_login():
     assert client.get("/api/admin/stats").status_code == 401
     assert client.get("/api/admin/users").status_code == 401
+    assert client.get("/api/admin/export").status_code == 401
+
+
+def test_admin_export_backup_admin_only():
+    _add({"type": "expense", "amount": 500, "category": "bazar",
+          "note": "মাছ", "date": TODAY.isoformat()})
+    # Normal users and support cannot export; only the permanent admin.
+    assert client.get("/api/admin/export", headers=_h()).status_code == 403
+    s = _support()
+    assert client.get("/api/admin/export",
+                      headers=_h(s["token"])).status_code == 403
+    admin = _admin()
+    r = client.get("/api/admin/export", headers=_h(admin["token"]))
+    assert r.status_code == 200, r.text
+    assert "attachment" in r.headers.get("content-disposition", "")
+    d = r.json()
+    assert d["exported_at"]
+    assert len(d["entries"]) == 1
+    assert d["entries"][0]["amount"] == 500
+    assert d["entries"][0]["note"] == "মাছ"
+    emails = [u["email"] for u in d["users"]]
+    assert ADMIN_EMAIL in emails
+    # Secrets never leave in a backup.
+    for u in d["users"]:
+        assert "password_hash" not in u and "google_sub" not in u
 
 
 def test_support_can_view_but_not_change():

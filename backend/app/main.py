@@ -37,7 +37,7 @@ from typing import Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, field_validator
 from sqlalchemy.orm import Session
@@ -46,7 +46,7 @@ from . import admin as adminmod
 from . import auth as authmod
 from .advice import generate_advice
 from .database import Base, SessionLocal, engine, ensure_schema, get_db
-from .models import Entry, PushSubscription, ReminderLog, User, ZeroDay
+from .models import Entry, PushSubscription, ReminderLog, SiteSetting, User, ZeroDay
 from .parser import parse_text
 from . import reminders as rem
 
@@ -701,6 +701,45 @@ def admin_users(db: Session = Depends(get_db),
     rows = (db.query(User).order_by(User.created_at.desc())
             .limit(500).all())
     return [admin_user_out(db, u) for u in rows]
+
+
+@app.get("/api/admin/export")
+def admin_export(db: Session = Depends(get_db),
+                 user: User = Depends(adminmod.require_admin)):
+    """Full data backup as a downloadable JSON file (permanent admin
+    only). Added 2026-12-19 ahead of the Railway trial ending, so a
+    complete copy of every user's hisab can be kept outside Railway.
+    Secrets are never included: no password hashes, no Google subject
+    IDs, no push subscription keys."""
+    now = rem.now_dhaka()
+    data = {
+        "exported_at": now.isoformat(),
+        "users": [{
+            "id": u.id, "username": u.username, "email": u.email,
+            "role": u.role, "auth_provider": u.auth_provider,
+            "created_at": u.created_at.isoformat() if u.created_at else None,
+            "last_login_at": (u.last_login_at.isoformat()
+                              if u.last_login_at else None),
+        } for u in db.query(User).order_by(User.id).all()],
+        "entries": [{
+            "id": e.id, "user_id": e.user_id, "type": e.type,
+            "amount": e.amount, "category": e.category,
+            "note": e.note or "", "date": e.date.isoformat(),
+        } for e in db.query(Entry).order_by(Entry.id).all()],
+        "zero_days": [{
+            "id": z.id, "user_id": z.user_id,
+            "date": z.date.isoformat(),
+            "created_at": z.created_at.isoformat() if z.created_at else None,
+        } for z in db.query(ZeroDay).order_by(ZeroDay.id).all()],
+        "site_settings": [{
+            "key": s.key, "value": s.value,
+        } for s in db.query(SiteSetting).order_by(SiteSetting.key).all()],
+    }
+    filename = "hisab-nikash-backup-" + now.strftime("%Y%m%d-%H%M") + ".json"
+    return JSONResponse(
+        content=data,
+        headers={"Content-Disposition":
+                 'attachment; filename="' + filename + '"'})
 
 
 class RoleChangeIn(BaseModel):
