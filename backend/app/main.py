@@ -714,41 +714,79 @@ def admin_users(db: Session = Depends(get_db),
 
 @app.get("/api/admin/export")
 def admin_export(
+        part: str = "", month: str = "",
         db: Session = Depends(get_db),
         user: User = Depends(authmod.get_current_user_header_or_cookie)):
-    """Full data backup as a downloadable JSON file (permanent admin
-    only). Added 2026-12-19 ahead of the Railway trial ending, so a
-    complete copy of every user's hisab can be kept outside Railway.
-    Auth: Authorization header, or the scoped cookie /api/auth/me sets
-    for the admin (so a browser can download it by direct navigation).
-    Secrets are never included: no password hashes, no Google subject
-    IDs, no push subscription keys."""
+    """Full data backup as JSON (permanent admin only). Added 2026-12-19
+    ahead of the Railway trial ending, so a complete copy of every
+    user's hisab can be kept outside Railway. Auth: Authorization
+    header, or the scoped cookie /api/auth/me sets for the admin (so a
+    browser can fetch it by direct navigation). Secrets are never
+    included: no password hashes, no Google subject IDs, no push
+    subscription keys.
+
+    No part: the whole backup as a downloadable file. part=counts:
+    row counts plus per-month entry counts. part=users|entries|
+    zero_days|site_settings: that section inline (entries can be
+    narrowed with month=YYYY-MM) — for reading a backup in pieces."""
     if not adminmod.is_admin(user, db=db):
         raise HTTPException(status_code=403, detail="admin role required")
     now = rem.now_dhaka()
-    data = {
-        "exported_at": now.isoformat(),
-        "users": [{
+
+    def users_out():
+        return [{
             "id": u.id, "username": u.username, "email": u.email,
             "role": u.role, "auth_provider": u.auth_provider,
             "created_at": u.created_at.isoformat() if u.created_at else None,
             "last_login_at": (u.last_login_at.isoformat()
                               if u.last_login_at else None),
-        } for u in db.query(User).order_by(User.id).all()],
-        "entries": [{
+        } for u in db.query(User).order_by(User.id).all()]
+
+    def entries_out():
+        q = db.query(Entry).order_by(Entry.id)
+        if month:
+            year, mon = _parse_month(month)
+            first, last = _month_bounds(year, mon)
+            q = q.filter(Entry.date >= first, Entry.date <= last)
+        return [{
             "id": e.id, "user_id": e.user_id, "type": e.type,
             "amount": e.amount, "category": e.category,
             "note": e.note or "", "date": e.date.isoformat(),
-        } for e in db.query(Entry).order_by(Entry.id).all()],
-        "zero_days": [{
+        } for e in q.all()]
+
+    def zero_days_out():
+        return [{
             "id": z.id, "user_id": z.user_id,
             "date": z.date.isoformat(),
             "created_at": z.created_at.isoformat() if z.created_at else None,
-        } for z in db.query(ZeroDay).order_by(ZeroDay.id).all()],
-        "site_settings": [{
+        } for z in db.query(ZeroDay).order_by(ZeroDay.id).all()]
+
+    def settings_out():
+        return [{
             "key": s.key, "value": s.value,
-        } for s in db.query(SiteSetting).order_by(SiteSetting.key).all()],
-    }
+        } for s in db.query(SiteSetting).order_by(SiteSetting.key).all()]
+
+    part = (part or "").strip().lower()
+    if part == "counts":
+        months = {}
+        for (d,) in db.query(Entry.date).all():
+            key = d.strftime("%Y-%m")
+            months[key] = months.get(key, 0) + 1
+        return {"exported_at": now.isoformat(),
+                "users": db.query(User).count(),
+                "entries": db.query(Entry).count(),
+                "zero_days": db.query(ZeroDay).count(),
+                "entries_by_month": dict(sorted(months.items()))}
+    if part in ("users", "entries", "zero_days", "site_settings"):
+        sections = {"users": users_out, "entries": entries_out,
+                    "zero_days": zero_days_out,
+                    "site_settings": settings_out}
+        return {"exported_at": now.isoformat(), part: sections[part]()}
+    if part:
+        raise HTTPException(status_code=422, detail="unknown part")
+    data = {"exported_at": now.isoformat(), "users": users_out(),
+            "entries": entries_out(), "zero_days": zero_days_out(),
+            "site_settings": settings_out()}
     filename = "hisab-nikash-backup-" + now.strftime("%Y%m%d-%H%M") + ".json"
     return JSONResponse(
         content=data,

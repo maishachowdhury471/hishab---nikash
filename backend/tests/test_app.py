@@ -765,6 +765,20 @@ def test_admin_export_backup_admin_only():
     client.cookies.clear()
     r4 = client.get("/api/auth/me", headers=_h())
     assert "hn-export-token=" not in r4.headers.get("set-cookie", "")
+    # Reading a backup in pieces: counts, then one section at a time.
+    rc = client.get("/api/admin/export?part=counts",
+                    headers=_h(admin["token"]))
+    assert rc.status_code == 200, rc.text
+    counts = rc.json()
+    assert counts["entries"] == 1 and counts["users"] >= 3
+    assert counts["entries_by_month"] == {THIS_MONTH: 1}
+    re_ = client.get(f"/api/admin/export?part=entries&month={THIS_MONTH}",
+                     headers=_h(admin["token"]))
+    assert re_.status_code == 200 and len(re_.json()["entries"]) == 1
+    assert client.get("/api/admin/export?part=counts",
+                      headers=_h()).status_code == 403
+    assert client.get("/api/admin/export?part=bogus",
+                      headers=_h(admin["token"])).status_code == 422
 
 
 def test_support_can_view_but_not_change():
