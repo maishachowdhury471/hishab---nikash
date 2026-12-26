@@ -1,4 +1,4 @@
-/* Hisab Nikash — frontend.
+/* Hisab Nikash — frontend (web v10.21, APK v1.5.0).
    Full Bangla first, Bangla/English toggle saved in localStorage.
    Bengali digits in Bangla mode, Latin digits in English mode.
    AI quick entry calls POST /api/parse and PRE-FILLS the form — never auto-saves.
@@ -25,7 +25,6 @@ const I18N = {
     aiQuick: "AI দ্রুত লিখন", aiQuickHint: "লিখুন বা বলুন — যেমন: “আজ বাজারে ৫০০ টাকা খরচ”",
     aiPlaceholder: "যেমন: আজ বাজারে ৫০০ টাকা খরচ",
     parseBtnLabel: "AI দিয়ে বুঝে ফরমে বসান", micLabel: "ভয়েসে বলুন",
-    aiEnterHint: "Enter চাপলেও চলবে — ফরমে বসিয়ে যাচাই করে সংরক্ষণ করুন।",
     addEntry: "নতুন হিসাব যোগ করুন", editEntry: "হিসাব সম্পাদনা করুন",
     amount: "টাকার পরিমাণ (৳)", category: "খাত", date: "তারিখ", note: "নোট",
     notePh: "যেমন: বাজারে মাছ কিনলাম", save: "সংরক্ষণ করুন", cancel: "বাতিল",
@@ -41,10 +40,6 @@ const I18N = {
     emptyCompare: "তুলনা করার মতো গত মাসের হিসাব নেই।",
     installTitle: "📱 ফোনে অ্যাপ হিসেবে বসান",
     installHint: "ব্রাউজারের মেনু থেকে “Add to Home screen” / “হোম স্ক্রিনে যোগ করুন” চাপুন — তাহলে অ্যাপের মতো খুলবে। ইন্টারনেট না থাকলেও হিসাব দেখা ও লেখা যাবে।",
-    pendingTag: "⏳ পাঠানো বাকি",
-    offlineBanner: "📶 অফলাইনে আছো",
-    offlineBannerPending: "📶 অফলাইনে আছো",
-    onlineSyncPending: "🌐 ইন্টারনেট ফিরেছে — {n}টি হিসাব পাঠানো হচ্ছে…",
     aiNeedsInternet: "AI বুঝতে ইন্টারনেট লাগে — ফরমে নিজে লিখে সংরক্ষণ করো।",
     footer: "আপনার হিসাব, আপনার হাতে",
     parsedAs: "বোঝা গেল — নিচের ফরমে বসানো হয়েছে, যাচাই করে সংরক্ষণ করুন:",
@@ -59,28 +54,10 @@ const I18N = {
     micUnavailable: "এই ফোনে ভয়েস চালু হয়নি",
     overspendTitle: "⚠️ বেশি খরচের সতর্কতা", overspendLine: "খাতে খরচ গত মাসের চেয়ে বেড়েছে",
     edit: "সম্পাদনা", del: "মুছুন", confirmDelTitle: "এই হিসাবটি মুছে ফেলবেন?", confirmDelText: "মুছে ফেললে এই হিসাবটি আর ফিরে আসবে না।",
-    developedBy: "এই অ্যাপটি ডেভেলপ করেছেন", themeDarkLabel: "ডার্ক মোড চালু করুন", themeLightLabel: "লাইট মোড চালু করুন",
+    themeDarkLabel: "ডার্ক মোড চালু করুন", themeLightLabel: "লাইট মোড চালু করুন",
     totalDay: "মোট", vsLast: "গত মাসের চেয়ে", noChange: "পরিবর্তন নেই",
-    notifyTitle: "প্রতিদিনের হিসাবের রিমাইন্ডার",
-    notifyText: "১ দিনের বেশি হিসাব না লিখলে সকাল ৯টায় মনে করিয়ে দেওয়া হবে — “আজকের দিনটাও তোমার দৈনন্দিন হিসাবের মধ্যে পড়ে, এখনই হিসাব লিখে ফেলো।”",
-    notifyEnable: "রিমাইন্ডার চালু করো", notifyDisable: "রিমাইন্ডার বন্ধ করো",
-    notifyOn: "✅ রিমাইন্ডার চালু আছে",
-    notifyOff: "রিমাইন্ডার বন্ধ আছে।",
-    notifyNeedPermission: "নোটিফিকেশনের অনুমতি দিলে তবেই রিমাইন্ডার আসবে — ব্রাউজারের অনুমতির বাক্সে Allow চাপুন।",
-    notifyDenied: "নোটিফিকেশনের অনুমতি বন্ধ করা আছে — ব্রাউজারের সাইট সেটিংস থেকে অনুমতি দিলে রিমাইন্ডার চালু হবে।",
-    notifyDeniedNative: "নোটিফিকেশনের অনুমতি বন্ধ আছে — ফোনের Settings → Apps → হিসাব নিকাশ → Notifications থেকে চালু করলে রিমাইন্ডার আসবে।",
-    notifyUnsupported: "এই ব্রাউজারে পুশ নোটিফিকেশন চলে না — তবে অ্যাপ খুললেই ছুটে যাওয়া দিনের রিমাইন্ডার দেখতে পাবেন।",
-    notifyNoServerPush: "সার্ভারের পুশ এখনো সেট হয়নি — তবু অ্যাপ খোলা থাকলে বা ইন্টারনেট ফিরলে রিমাইন্ডার দেখাবে।",
-    missedTitle: "⚠️ আজকের হিসাব এখনো লেখা হয়নি",
-    missedText: "এই দিনগুলোর হিসাব লেখা হয়নি:",
-    missedBtn: "আজকের হিসাব লিখুন",
-    historyTitle: "রিমাইন্ডারের ইতিহাস",
-    historyEmpty: "এখনো কোনো রিমাইন্ডার আসেনি।",
-    reminderShort: "দৈনন্দিন হিসাবের রিমাইন্ডার",
     reminderMsg: "আজকের হিসাব কি লিখেছো? আজকের দিনটাও তোমার দৈনন্দিন হিসাবের মধ্যে পড়ে — এখনই অ্যাপে ঢুকে আজকের খরচ বা আয় লিখে ফেলো।",
-    dueWas: "আসার কথা ছিল", sentAt: "পাঠানো হয়েছে",
-    viaPush: "পুশ নোটিফিকেশন", viaLocal: "অ্যাপ খুলে দেখানো হয়েছে",
-    agoNow: "এখনই", agoMin: "মিনিট আগে", agoHour: "ঘণ্টা আগে", agoDay: "দিন আগে",
+    reminderMsgAfternoon: "আজকের হিসাব কি লেখা হয়েছে? না লিখলে এখনই লিখে ফেলো — আর আজ যদি কোনো খরচ-আয় না থাকে, তাহলে অ্যাপে ঢুকে সেটাও জানিয়ে দাও।",
     authIntro: "Google দিয়ে লগইন করুন — প্রত্যেকের হিসাব শুধু তার নিজের কাছেই দেখা যাবে, পাসওয়ার্ড মনে রাখতে হবে না।",
     authErrNetwork: "সার্ভারের সাথে যোগাযোগ করা যাচ্ছে না — ইন্টারনেট দেখে আবার চেষ্টা করুন।",
     authGoogleOff: "Google লগইন এখনো চালু হয়নি — শীঘ্রই চালু হবে।",
@@ -117,7 +94,6 @@ const I18N = {
     lastActiveLabel: "সর্বশেষ সক্রিয়",
     noUsersFound: "কোনো ব্যবহারকারী পাওয়া যায়নি।",
     adminLoadErr: "অ্যাডমিন তথ্য লোড করা যায়নি — আবার চেষ্টা করুন।",
-    adminOfflineNote: "অফলাইনে আছো — শেষবারের সংরক্ষিত তথ্য দেখানো হচ্ছে।",
     adminMutationsOffline: "অফলাইনে বন্ধ আছে — ইন্টারনেট ফিরলে করা যাবে।",
     roleChanged: "রোল পরিবর্তন করা হয়েছে।",
     settingsSaved: "সেটিংস সংরক্ষণ করা হয়েছে।",
@@ -125,9 +101,8 @@ const I18N = {
     mainAdminNote: "মূল অ্যাডমিনের রোল বদলানো যায় না।",
     neverActive: "এখনো সক্রিয় হননি",
     drawerTitle: "আরো সেকশন", drawerMonth: "মাসের আয়-খরচ-সঞ্চয়",
-    drawerReminder: "রিমাইন্ডার", drawerInstall: "ফোনে অ্যাপ হিসেবে বসান",
+    drawerInstall: "ফোনে অ্যাপ হিসেবে বসান",
     savedOk: "সংরক্ষণ হয়েছে ✓",
-    savedOffline: "অফলাইনে সংরক্ষণ হয়েছে — ইন্টারনেট এলেই পাঠানো হবে",
   },
   en: {
     appTitle: "Hisab Nikash", appSubtitle: "Smart daily income-expense tracker",
@@ -135,7 +110,6 @@ const I18N = {
     aiQuick: "AI Quick Entry", aiQuickHint: "Type or speak — e.g. “আজ বাজারে ৫০০ টাকা খরচ”",
     aiPlaceholder: "e.g. Bazar 500 taka today",
     parseBtnLabel: "Understand with AI and fill the form", micLabel: "Speak",
-    aiEnterHint: "Press Enter too — check the filled form, then save.",
     addEntry: "Add a new entry", editEntry: "Edit entry",
     amount: "Amount (Tk)", category: "Category", date: "Date", note: "Note",
     notePh: "e.g. Bought fish at the bazar", save: "Save", cancel: "Cancel",
@@ -151,10 +125,6 @@ const I18N = {
     emptyCompare: "No last-month entries to compare with.",
     installTitle: "📱 Install as an app on your phone",
     installHint: "From the browser menu choose “Add to Home screen” — it will open like an app. You can view and write accounts even without internet.",
-    pendingTag: "⏳ pending",
-    offlineBanner: "📶 You're offline",
-    offlineBannerPending: "📶 You're offline",
-    onlineSyncPending: "🌐 Back online — sending {n} entries…",
     aiNeedsInternet: "AI needs internet to understand — write it in the form yourself and save.",
     footer: "Your accounts, in your hands",
     parsedAs: "Understood — filled into the form below, please check and save:",
@@ -169,28 +139,10 @@ const I18N = {
     micUnavailable: "Voice input isn't available on this phone",
     overspendTitle: "⚠️ Overspend warning", overspendLine: "spending is up vs last month",
     edit: "Edit", del: "Delete", confirmDelTitle: "Delete this entry?", confirmDelText: "Once deleted, this entry cannot be recovered.",
-    developedBy: "Developed by", themeDarkLabel: "Switch to dark mode", themeLightLabel: "Switch to light mode",
+    themeDarkLabel: "Switch to dark mode", themeLightLabel: "Switch to light mode",
     totalDay: "Total", vsLast: "vs last month", noChange: "No change",
-    notifyTitle: "Daily accounts reminder",
-    notifyText: "If you don't write any accounts for more than 1 day, you will be reminded at 9 AM — “Today is part of your daily accounts too, write today's accounts now.”",
-    notifyEnable: "Turn on reminders", notifyDisable: "Turn off reminders",
-    notifyOn: "✅ Reminders are on",
-    notifyOff: "Reminders are off.",
-    notifyNeedPermission: "Reminders need notification permission — press Allow in the browser prompt.",
-    notifyDenied: "Notification permission is blocked — allow it in the browser's site settings to turn reminders on.",
-    notifyDeniedNative: "Notification permission is off — turn it on in your phone's Settings → Apps → Hisab Nikash → Notifications and reminders will come.",
-    notifyUnsupported: "Push notifications don't work in this browser — but opening the app will still show you any missed-day reminder.",
-    notifyNoServerPush: "Server push is not set up yet — reminders will still show when you open the app or when the internet returns.",
-    missedTitle: "⚠️ Today's accounts are not written yet",
-    missedText: "No accounts were written on these days:",
-    missedBtn: "Write today's accounts",
-    historyTitle: "Reminder history",
-    historyEmpty: "No reminders yet.",
-    reminderShort: "Daily accounts reminder",
     reminderMsg: "Have you written today's accounts yet? Today is part of your daily accounts too — open the app now and write today's expense or income.",
-    dueWas: "Was due", sentAt: "Sent",
-    viaPush: "Push notification", viaLocal: "Shown when the app opened",
-    agoNow: "just now", agoMin: "min ago", agoHour: "hours ago", agoDay: "days ago",
+    reminderMsgAfternoon: "Have you written today's accounts yet? If not, write them now — and if there was no expense or income today, open the app and mark that too.",
     authIntro: "Sign in with Google — each person's accounts are visible only to them, no password to remember.",
     authErrNetwork: "Cannot reach the server — check your internet and try again.",
     authGoogleOff: "Google sign-in is not set up yet — coming soon.",
@@ -227,7 +179,6 @@ const I18N = {
     lastActiveLabel: "Last active",
     noUsersFound: "No users found.",
     adminLoadErr: "Could not load admin data — please try again.",
-    adminOfflineNote: "You're offline — showing the last saved data.",
     adminMutationsOffline: "Off while offline — you can do this when the internet returns.",
     roleChanged: "Role changed.",
     settingsSaved: "Settings saved.",
@@ -235,9 +186,8 @@ const I18N = {
     mainAdminNote: "The main admin's role cannot be changed.",
     neverActive: "Not active yet",
     drawerTitle: "More sections", drawerMonth: "Income, expense & savings",
-    drawerReminder: "Reminder", drawerInstall: "Install as app",
+    drawerInstall: "Install as app",
     savedOk: "Saved ✓",
-    savedOffline: "Saved offline — will send when the internet returns",
   },
 };
 
@@ -298,7 +248,7 @@ function setOnline(value) {
   const next = !!value;
   if (next === netOnline) return;
   netOnline = next;
-  updateOfflineBanner(); // also drives the AI section show/hide
+  updateOnlineIndicator(); // also drives the AI section show/hide
   if (next) {
     stopReachProbe();
     flushPendingQueue(); // reachability is back — send the queue
@@ -477,18 +427,62 @@ function profileInitial() {
   const src = (currentUser && (currentUser.username || currentUser.email)) || "?";
   return (src.trim().charAt(0) || "?").toUpperCase();
 }
+/* v10.21: the Google photo used to be fetched fresh on every open and
+   the initial letter was hidden before it arrived, so the profile icon
+   sat blank/slow behind the network. Now: the letter shows instantly,
+   the last photo is cached on-device as a data URL and shows instantly
+   on repeat opens, and the fresh photo swaps in when it loads. */
+let avatarLoadingFor = null;
+function cachedAvatarData() {
+  try { return localStorage.getItem("hn-avatar-cache"); } catch (e) { return null; }
+}
+function refreshAvatarCache(pic) {
+  if (!pic || avatarLoadingFor === pic) return;
+  avatarLoadingFor = pic;
+  try {
+    if (localStorage.getItem("hn-avatar-src") === pic && cachedAvatarData()) return;
+  } catch (e) { /* ignore */ }
+  fetch(pic).then((r) => (r.ok ? r.blob() : null)).then((blob) => {
+    if (!blob || blob.size > 262144) return; // keep localStorage small
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        localStorage.setItem("hn-avatar-cache", String(reader.result));
+        localStorage.setItem("hn-avatar-src", pic);
+      } catch (e) { /* storage full — photo still shows from network */ }
+      renderProfile();
+    };
+    reader.readAsDataURL(blob);
+  }).catch(() => { /* offline — cached photo / letter already shows */ });
+}
 function setAvatarPair(img, ini, pic) {
   if (!img || !ini) return;
+  // The letter is always ready first — never a blank circle.
+  ini.textContent = profileInitial();
+  // Only reuse the cached photo when it belongs to THIS account's
+  // photo URL — never show the previous user's face after a switch.
+  let cached = null;
   if (pic) {
-    // A failed photo (offline, removed photo) falls back to the letter.
+    try {
+      if (localStorage.getItem("hn-avatar-src") === pic) cached = cachedAvatarData();
+    } catch (e) { /* ignore */ }
+  }
+  if (cached) {
     img.onerror = () => { img.classList.add("hidden"); ini.classList.remove("hidden"); };
-    img.src = pic;
+    if (img.src !== cached) img.src = cached;
     img.classList.remove("hidden");
     ini.classList.add("hidden");
+    refreshAvatarCache(pic); // swap in a newer photo in the background
+  } else if (pic) {
+    ini.classList.remove("hidden");
+    img.classList.add("hidden");
+    img.onload = () => { img.classList.remove("hidden"); ini.classList.add("hidden"); };
+    img.onerror = () => { img.classList.add("hidden"); ini.classList.remove("hidden"); };
+    if (img.getAttribute("src") !== pic) img.src = pic;
+    refreshAvatarCache(pic);
   } else {
     img.removeAttribute("src");
     img.classList.add("hidden");
-    ini.textContent = profileInitial();
     ini.classList.remove("hidden");
   }
 }
@@ -496,6 +490,7 @@ function renderProfile() {
   const btn = $("profileBtn");
   if (!btn) return;
   btn.classList.toggle("hidden", !currentUser);
+  updateOnlineIndicator();
   const pic = currentUser && currentUser.picture;
   setAvatarPair($("profileImg"), $("profileInitial"), pic);
   setAvatarPair($("profileImgSmall"), $("profileInitialSmall"), pic);
@@ -574,7 +569,6 @@ function afterLogin(data) {
   postTokenToSW();
   resetForm();
   loadAll().then(() => flushPendingQueue());
-  updateNotifyUI();
   checkReminders();
   syncPushSubscription();
   autoPromptReminders();
@@ -865,12 +859,13 @@ async function logout() {
     localStorage.removeItem("hn-token");
     localStorage.removeItem("hn-username");
     localStorage.removeItem("hn-user");
+    localStorage.removeItem("hn-avatar-cache");
+    localStorage.removeItem("hn-avatar-src");
   } catch (e) { /* ignore */ }
   entriesCache = [];
   zeroDaysCache = [];
   summaryCache = null;
   reminderStatusCache = null;
-  reminderHistoryCache = [];
   $("adminScreen").classList.add("hidden");
   $("maintBanner").classList.add("hidden");
   renderAll();
@@ -884,20 +879,38 @@ async function logout() {
   showAuth();
 }
 async function initAuth() {
-  // Public config first: it tells us whether the site is in
-  // maintenance mode (and its message) before we decide which screen
-  // to show. During maintenance, non-staff get 503 from /api/auth/me.
-  const cfg = await fetchSiteConfig();
   const token = getToken();
+  // v10.21: paint instantly from the cached login (profile photo/name
+  // included) instead of waiting for two serial network round-trips;
+  // the checks below still run and correct the screen if needed.
+  // Skipped when the cached config says maintenance is on, so a
+  // non-staff user never flashes into the app during maintenance.
+  let cachedCfg = null;
+  try { cachedCfg = JSON.parse(localStorage.getItem("hn-site-cfg") || "null"); } catch (e) { /* ignore */ }
+  if (token && !(cachedCfg && cachedCfg.maintenance_mode)) {
+    const cachedUser = loadCachedUser();
+    if (cachedUser) { currentUser = cachedUser; showApp(); }
+  }
+  // Public config tells us whether the site is in maintenance mode
+  // (and its message) before we decide which screen to show. During
+  // maintenance, non-staff get 503 from /api/auth/me. Config and the
+  // session check run in parallel (v10.21) — they used to be serial.
+  const cfgPromise = fetchSiteConfig();
+  const mePromise = token
+    ? apiFetch("/api/auth/me").then((res) => ({ res }), (err) => ({ err }))
+    : null;
+  const cfg = await cfgPromise;
   if (!token) {
     if (cfg.maintenance_mode) {
       showMaintenanceScreen(cfg.maintenance_message || "");
       return;
     }
-    showAuth(); updateNotifyUI(); return;
+    showAuth(); return;
   }
   try {
-    const res = await apiFetch("/api/auth/me");
+    const me = await mePromise;
+    if (me.err) throw me.err;
+    const res = me.res;
     if (res.status === 503 || !res.ok) {
       // 503 = maintenance mode for non-staff; any other failure while
       // maintenance is on also means "visitor", not "log in".
@@ -913,8 +926,7 @@ async function initAuth() {
     showApp();
     postTokenToSW();
     loadAll().then(() => flushPendingQueue());
-    updateNotifyUI();
-    checkReminders();
+      checkReminders();
     syncPushSubscription();
     autoPromptReminders();
   } catch (e) {
@@ -929,9 +941,8 @@ async function initAuth() {
       showApp();
       postTokenToSW();
       loadAll().then(() => flushPendingQueue());
-      updateNotifyUI();
-      checkReminders();
-      updateOfflineBanner();
+          checkReminders();
+      updateOnlineIndicator();
       if (isCapacitor()) autoPromptReminders();
     } else {
       showAuth();
@@ -948,16 +959,28 @@ async function postTokenToSW() {
   } catch (e) { /* ignore */ }
 }
 async function syncPushSubscription() {
-  // Reminders were already on for this device: re-send the existing push
+  // Reminders were already on for this device: re-send the push
   // subscription now that we are logged in, so it is tied to this user
-  // (otherwise the daily server push would not know whose it is).
+  // (otherwise the server push would not know whose it is). Self-heal
+  // (v10.21): Chrome can drop/rotate a subscription silently — the old
+  // code then returned and push stayed dead forever while the app
+  // believed reminders were on. If permission is still granted and
+  // reminders are on, a missing subscription is recreated here.
   let on = false;
   try { on = localStorage.getItem("hn-reminders-on") === "1"; } catch (e) { /* ignore */ }
   if (!on || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
   try {
     const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
-    if (!sub) return;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const cfg = await (await apiFetch("/api/config")).json();
+      if (!cfg.push_enabled || !cfg.vapid_public_key) return;
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlB64ToUint8(cfg.vapid_public_key),
+      });
+    }
     await apiFetch("/api/push/subscribe", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ device_id: deviceId(), subscription: sub.toJSON() }),
@@ -1008,8 +1031,6 @@ function closeAdmin() {
 }
 async function loadAdminDashboard() {
   setAdminStatus("", false);
-  const offNote = $("adminOfflineNote");
-  if (offNote) offNote.classList.add("hidden");
   try {
     const [sRes, setRes, uRes] = await Promise.all([
       apiFetch("/api/admin/stats"),
@@ -1042,8 +1063,6 @@ async function loadAdminDashboard() {
         renderAdminSettings(adminSettingsCache);
         adminUsersCache = JSON.parse(cu);
         renderAdminUsers();
-        setAdminStatus(t("adminOfflineNote"), false);
-        if (offNote) offNote.classList.remove("hidden");
         return;
       }
     } catch (e2) { /* ignore */ }
@@ -1218,7 +1237,7 @@ function applyLang() {
   renderAll();
   updateAdminUI();
   renderProfile();
-  updateOfflineBanner();
+  updateOnlineIndicator();
   if (!$("adminScreen").classList.contains("hidden")) {
     if (adminSettingsCache) renderAdminSettings(adminSettingsCache);
     renderAdminUsers();
@@ -1356,8 +1375,8 @@ $("entryForm").addEventListener("submit", async (e) => {
   loadAll();
   checkReminders();
   flushPendingQueue();
-  // APK: today's accounts are now written — cancel today's local reminder.
-  if (payload.date === localTodayStr()) cancelLocalReminder();
+  // APK: today written — sync so today's remaining slots stay silent, tomorrow stays armed.
+  if (payload.date === localTodayStr()) syncLocalReminder();
 });
 
 function startEdit(entry) {
@@ -1464,11 +1483,11 @@ async function markZeroDay() {
     saveZeroDaysCache(curMonth, zeroDaysCache);
     updateLastActivityDate();
     renderAll();
-    updateOfflineBanner();
+    updateOnlineIndicator();
     checkReminders();
-    // Only a mark for TODAY cancels today's 09:00 reminder — marking a
-    // past day must not silence the reminder for today (v10.15).
-    if (day === today) cancelLocalReminder();
+    // A mark for TODAY silences today's remaining reminders; a past
+    // day must not silence today (v10.15) — sync handles both.
+    if (day === today) syncLocalReminder();
   };
   if (!isOnline()) {
     queue.push({ op: "zero_day", date: day });
@@ -1551,9 +1570,9 @@ async function deleteZeroDayFlow(day) {
     if (localStorage.getItem("hn-last-entry-date") === day) recomputeLastActivityDate();
   } catch (e) { /* ignore */ }
   renderAll();
-  updateOfflineBanner();
+  updateOnlineIndicator();
   checkReminders();
-  scheduleLocalReminder(); // today may need its 09:00 reminder again
+  syncLocalReminder(); // today may need its reminders again
   flushPendingQueue();
 }
 
@@ -1740,7 +1759,6 @@ function renderAll() {
   $("monthInput").value = curMonth;
   renderList();
   renderSummary();
-  renderReminderSection();
   updateZeroDayBtn();
 }
 /* The "কোনো খরচ/আয় নেই" button (v10.9, v10.15): it acts on the date
@@ -1785,7 +1803,7 @@ function renderList() {
       row.className = "flex items-center justify-between py-2 gap-2";
       row.innerHTML = `
         <div class="min-w-0 flex-1">
-          <div class="font-medium break-words">${CAT_NAME[lang][e.category] || e.category}${e._pending ? ` <span class="inline-block align-middle text-[11px] font-semibold bg-amber-100 text-amber-800 rounded px-1.5 py-0.5 whitespace-nowrap">${t("pendingTag")}</span>` : ""}${e.note ? ` — <span class="text-gray-500 font-normal">${escapeHtml(e.note)}</span>` : ""}</div>
+          <div class="font-medium break-words">${CAT_NAME[lang][e.category] || e.category}${e._pending ? ` <span class="pending-hourglass" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></span>` : ""}${e.note ? ` — <span class="text-gray-500 font-normal">${escapeHtml(e.note)}</span>` : ""}</div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <span class="font-bold whitespace-nowrap ${e.type === "income" ? "text-emerald-700" : "text-red-600"}">${e.type === "income" ? "+" : "−"}${fmtMoney(e.amount)}</span>
@@ -1807,7 +1825,7 @@ function renderList() {
       row.className = "flex items-center justify-between py-2 gap-2";
       row.innerHTML = `
         <div class="min-w-0 flex-1">
-          <div class="font-medium text-gray-500 break-words">${day === localTodayStr() ? t("zeroDayLabel") : t("zeroDayLabelPast")}${pending ? ` <span class="inline-block align-middle text-[11px] font-semibold bg-amber-100 text-amber-800 rounded px-1.5 py-0.5 whitespace-nowrap">${t("pendingTag")}</span>` : ""}</div>
+          <div class="font-medium text-gray-500 break-words">${day === localTodayStr() ? t("zeroDayLabel") : t("zeroDayLabelPast")}${pending ? ` <span class="pending-hourglass" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></span>` : ""}</div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button class="text-xs bg-red-50 hover:bg-red-100 text-red-600 rounded px-3 py-2 min-h-[40px]" data-act="delZero">${t("del")}</button>
@@ -1955,7 +1973,7 @@ async function loadAll() {
       mergePendingIntoCache();
     }
     updateLastActivityDate();
-    scheduleLocalReminder(); // APK: (re)create the daily 09:00 local reminder
+    syncLocalReminder(); // APK: refresh the native 09:00 + 14:30 window
     renderAll();
   } finally {
     loadAllRunning = false;
@@ -2206,12 +2224,12 @@ function saveEntryOffline(id, payload) {
   saveMonthCache(curMonth, entriesCache, summaryCache);
   rememberNewestEntryDate();
   resetForm();
-  showSaveToast(t("savedOffline")); // the list lives in the drawer now (v10.20)
+  showSaveToast(t("savedOk")); // the list lives in the drawer now (v10.20)
   renderAll();
-  updateOfflineBanner();
+  updateOnlineIndicator();
   checkReminders();
   flushPendingQueue();
-  if (payload.date === localTodayStr()) cancelLocalReminder();
+  if (payload.date === localTodayStr()) syncLocalReminder();
 }
 function deleteEntryOffline(id, entry) {
   if (!getToken()) return;
@@ -2235,7 +2253,7 @@ function deleteEntryOffline(id, entry) {
   refreshLocalSummary();
   saveMonthCache(curMonth, entriesCache, summaryCache);
   renderAll();
-  updateOfflineBanner();
+  updateOnlineIndicator();
   checkReminders();
   flushPendingQueue();
 }
@@ -2315,32 +2333,29 @@ async function flushPendingQueue() {
           queue.shift(); // unknown op — drop it rather than blocking forever
         }
         savePendingQueue(queue);
-        updateOfflineBanner();
+        updateOnlineIndicator();
       } catch (err) {
         return; // network throw — stop, keep the rest queued
       }
     }
-    updateOfflineBanner();
+    updateOnlineIndicator();
     await loadAll();
   } finally {
     flushingQueue = false;
   }
 }
-function updateOfflineBanner() {
-  const b = $("offlineBanner");
-  if (!b) return;
-  updateAiSectionOffline(); // runs first: the online early-return below must not skip it
-  const n = loadPendingQueue().length;
-  if (isOnline() && n === 0) { b.classList.add("hidden"); return; }
-  b.classList.remove("hidden");
-  const txt = $("offlineBannerText");
-  if (!isOnline()) {
-    txt.textContent = n > 0
-      ? t("offlineBannerPending").replace("{n}", fmtNum(n))
-      : t("offlineBanner");
-  } else {
-    txt.textContent = t("onlineSyncPending").replace("{n}", fmtNum(n));
-  }
+function updateOnlineIndicator() {
+  // v10.21: no offline banner/text anywhere — online/offline shows
+  // only on the profile photo (green glowing dot / red cross),
+  // reacting instantly to every connectivity change.
+  updateAiSectionOffline();
+  const dot = $("profileNetDot");
+  if (!dot) return;
+  dot.classList.toggle("online", isOnline());
+  dot.classList.toggle("offline", !isOnline());
+  // Hide with the profile button itself (logged out / maintenance).
+  const btn = $("profileBtn");
+  dot.style.display = btn && !btn.classList.contains("hidden") ? "" : "none";
 }
 /* AI quick entry needs the server, so the section is only shown when
    online; offline it is completely hidden (the manual form below is the
@@ -2350,13 +2365,29 @@ function updateAiSectionOffline() {
   if (card) card.classList.toggle("hidden", !isOnline());
 }
 
-/* ---------------- daily reminders ----------------
-   Layers (honest): server Web Push (daily cron trigger) when online;
-   in-app + catch-up check on every load and on 'online'; Background Sync
-   in the service worker when connectivity returns; fully-offline local
-   check from the last known entry date stored on this device. */
+/* ---------------- daily reminders (v10.21) ----------------
+   No reminder settings section any more (Roni, 2026-12-26): opening
+   the app asks the phone's own Allow prompt once; allowed = the whole
+   system is on, invisibly, and it self-heals on every app open.
+   Two reminders a day, 09:00 and 14:30 (Asia/Dhaka), asking for
+   TODAY's hisab. If today's entry or zero-day is already saved, that
+   day's remaining reminders do not fire; the next day both are armed
+   again. Layers, honestly:
+   - APK: a native scheduler (HisabReminderPlugin, like NNS) keeps a
+     rolling 7-day window of exact alarms queued on the phone and
+     re-arms itself nightly + after reboot/update, so both reminders
+     fire on time with no internet and the app closed for days.
+     Older APKs without the plugin fall back to a 7-day window of
+     local notifications, refreshed on every app open.
+   - PWA: Web Push from the server trigger (09:00 + 14:30) when
+     online, plus a catch-up notification when the app opens after a
+     slot has passed. A closed, offline browser cannot fire on time —
+     that is a platform limit, not a setting. */
+const REMINDER_SLOTS = [
+  { hour: 9, minute: 0, bodyKey: "reminderMsg" },
+  { hour: 14, minute: 30, bodyKey: "reminderMsgAfternoon" },
+];
 let reminderStatusCache = null;
-let reminderHistoryCache = [];
 
 function deviceId() {
   let id = null;
@@ -2375,155 +2406,40 @@ function urlB64ToUint8(b64) {
   for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
   return out;
 }
-function fmtDateTime(iso) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (isNaN(d)) return iso;
-  const months = { bn: ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"], en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] };
-  const day = lang === "bn" ? toBn(d.getDate()) : d.getDate();
-  const year = lang === "bn" ? toBn(d.getFullYear()) : d.getFullYear();
-  const h = d.getHours(), m = String(d.getMinutes()).padStart(2, "0");
-  const h12 = h % 12 || 12;
-  const time = lang === "bn"
-    ? `${h < 12 ? "সকাল" : h < 16 ? "দুপুর" : h < 18 ? "বিকেল" : h < 20 ? "সন্ধ্যা" : "রাত"} ${toBn(h12)}:${toBn(m)}`
-    : `${h12}:${m} ${h < 12 ? "AM" : "PM"}`;
-  return `${day} ${months[lang][d.getMonth()]} ${year}, ${time}`;
+function remindersOn() {
+  try { return localStorage.getItem("hn-reminders-on") === "1"; } catch (e) { return false; }
 }
-function relTime(iso) {
-  const diff = Date.now() - new Date(iso).getTime();
-  if (isNaN(diff) || diff < 60000) return t("agoNow");
-  const mins = Math.floor(diff / 60000);
-  if (mins < 60) return `${lang === "bn" ? toBn(mins) : mins} ${t("agoMin")}`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${lang === "bn" ? toBn(hrs) : hrs} ${t("agoHour")}`;
-  const days = Math.floor(hrs / 24);
-  return `${lang === "bn" ? toBn(days) : days} ${t("agoDay")}`;
+function markRemindersAsked() {
+  try { localStorage.setItem("hn-reminders-asked", "1"); } catch (e) { /* ignore */ }
+}
+function localTodayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function lastActivityDate() {
+  // Newest entry/zero-day date this device knows about.
+  let stored = null;
+  try { stored = localStorage.getItem("hn-last-entry-date"); } catch (e) { /* ignore */ }
+  const dates = entriesCache.map((e) => e.date).concat(zeroDaysCache);
+  if (stored) dates.push(stored);
+  if (!dates.length) return null;
+  return dates.reduce((m, d) => (d > m ? d : m), dates[0]);
+}
+function hasEntryToday() {
+  return lastActivityDate() === localTodayStr();
 }
 
-function renderMissed(st) {
-  const card = $("missedCard");
-  if (!st || !st.missed_dates || !st.missed_dates.length) {
-    card.classList.add("hidden");
-    return;
-  }
-  card.classList.remove("hidden");
-  $("missedDates").textContent = t("missedText") + " " +
-    st.missed_dates.map((d) => fmtDate(d)).join(", ");
-}
-function localMissedCheck() {
-  // Fully offline: last known entry date lives on this device.
-  let last = null;
-  try { last = localStorage.getItem("hn-last-entry-date"); } catch (e) { /* ignore */ }
-  if (!last) { renderMissed(null); return; }
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const missed = [];
-  for (let d = new Date(new Date(last + "T00:00:00").getTime() + 86400000);
-       d < today; d = new Date(d.getTime() + 86400000)) {
-    missed.push(d.toISOString().slice(0, 10));
-  }
-  if (!missed.length) { renderMissed(null); return; }
-  renderMissed({ missed_dates: missed, due_at: missed[missed.length - 1] + "T09:00:00" });
-}
-function renderReminderHistory(items) {
-  const ul = $("reminderHistory");
-  ul.innerHTML = "";
-  $("emptyHistory").classList.toggle("hidden", items.length > 0);
-  items.forEach((it) => {
-    const li = document.createElement("li");
-    li.className = "bg-gray-50 rounded-lg p-3";
-    const when = it.sent_at || it.due_at;
-    let html = `<div class="font-semibold">🔔 ${escapeHtml(t("reminderShort"))}</div>`;
-    if (when) html += `<div>${t("sentAt")}: ${escapeHtml(fmtDateTime(when))} • ${escapeHtml(relTime(when))}</div>`;
-    if (it.due_at && it.due_at !== it.sent_at) {
-      html += `<div class="text-gray-500">${t("dueWas")}: ${escapeHtml(fmtDateTime(it.due_at))} • ${escapeHtml(relTime(it.due_at))}</div>`;
-    }
-    html += `<div class="text-xs text-gray-400 mt-1">${escapeHtml(it.channel === "push" ? t("viaPush") : t("viaLocal"))}</div>`;
-    li.innerHTML = html;
-    ul.appendChild(li);
-  });
-}
-function renderReminderSection() {
-  if (reminderStatusCache) renderMissed(reminderStatusCache.due ? reminderStatusCache : null);
-  else localMissedCheck();
-  renderReminderHistory(reminderHistoryCache);
-}
-
-async function showCatchUpReminder(st) {
-  // A reminder that was due while offline, shown now with its ORIGINAL time.
-  const body = `${t("reminderMsg")}\n${t("dueWas")}: ${fmtDateTime(st.due_at)} (${relTime(st.due_at)})`;
+/* ---- APK native scheduler bridge (v10.21) ----
+   NEVER call window.Capacitor.registerPlugin — it does not exist in
+   the injected Capacitor 7 runtime. Plugins are reached only through
+   window.Capacitor.Plugins.<Name>, guarded for undefined. */
+function nativeReminderPlugin() {
   try {
-    if ("serviceWorker" in navigator && Notification.permission === "granted") {
-      const reg = await navigator.serviceWorker.ready;
-      await reg.showNotification("হিসাব নিকাশ", {
-        body, icon: "/static/icon-192.png", badge: "/static/icon.svg",
-        tag: "hn-daily-reminder",
-      });
-      return true;
-    }
-  } catch (e) { /* in-app missed card still shows it */ }
-  return false;
+    const C = window.Capacitor;
+    if (!C || !C.Plugins) return null;
+    return C.Plugins.HisabReminder || null;
+  } catch (e) { return null; }
 }
-
-async function checkReminders() {
-  localMissedCheck();
-  if (!getToken()) return; // logged out — nothing personal to check
-  if (!isOnline()) return;
-  try {
-    const res = await apiFetch("/api/reminders/status");
-    if (!res.ok) return;
-    const st = await res.json();
-    reminderStatusCache = st;
-    if (st.last_entry_date) {
-      try { localStorage.setItem("hn-last-entry-date", st.last_entry_date); } catch (e) { /* ignore */ }
-    }
-    renderMissed(st.due ? st : null);
-    const hRes = await apiFetch("/api/reminders/history");
-    if (hRes.ok) {
-      reminderHistoryCache = await hRes.json();
-      renderReminderHistory(reminderHistoryCache);
-    }
-    if (st.due && st.due_at) {
-      let lastShown = null;
-      try { lastShown = localStorage.getItem("hn-last-shown-reminder"); } catch (e) { /* ignore */ }
-      if (lastShown !== st.due_at) {
-        await showCatchUpReminder(st);
-        try { localStorage.setItem("hn-last-shown-reminder", st.due_at); } catch (e) { /* ignore */ }
-        // Record it so the history shows the exact due + shown times.
-        try {
-          await apiFetch("/api/reminders/shown", {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ device_id: deviceId(), due_at: st.due_at, channel: "local" }),
-          });
-          const r2 = await apiFetch("/api/reminders/history");
-          if (r2.ok) { reminderHistoryCache = await r2.json(); renderReminderHistory(reminderHistoryCache); }
-        } catch (e) { /* history is best-effort */ }
-      }
-    }
-    // Ask the service worker to re-run this check when connectivity returns.
-    if ("serviceWorker" in navigator && "SyncManager" in window) {
-      try {
-        const reg = await navigator.serviceWorker.ready;
-        await reg.sync.register("hn-reminder-check");
-      } catch (e) { /* sync not supported — load/online checks still run */ }
-    }
-  } catch (e) { /* offline — local check already ran */ }
-}
-
-/* ---------------- native notifications: auto-prompt + APK local reminder (v10.2) ------------
-   Maisha's rule: when the app opens, the phone itself must ask to allow
-   notification reminders; once allowed, reminders stay ON until the app /
-   APK is uninstalled. Two surfaces, two mechanisms:
-   - PWA (Chrome): Web Push — Notification.requestPermission() + the
-     existing push subscription.
-   - APK (Capacitor WebView): Web Push can NEVER work here — Android's
-     WebView has no PushManager, so no subscription can exist. Instead we
-     schedule a native LOCAL notification every day at 09:00 via the
-     @capacitor/local-notifications plugin (installed in the APK build;
-     absent here → everything below degrades silently).
-   NEVER call window.Capacitor.registerPlugin — it does not exist in the
-   injected Capacitor 7 runtime (v9.5 root cause). Plugins are reached
-   only through window.Capacitor.Plugins.<Name>, guarded for undefined. */
-const LOCAL_REMINDER_ID = 1001;
 function localNotificationsPlugin() {
   try {
     const C = window.Capacitor;
@@ -2532,10 +2448,8 @@ function localNotificationsPlugin() {
   } catch (e) { return null; }
 }
 function networkPlugin() {
-  // DO NOT call window.Capacitor.registerPlugin: it does not exist in
-  // the runtime the APK injects (native-bridge.js) — it only exists in
-  // the full @capacitor/core npm bundle. The injected runtime already
-  // exposes the plugin stub at window.Capacitor.Plugins.Network when
+  // DO NOT call window.Capacitor.registerPlugin (see above). The
+  // injected runtime exposes window.Capacitor.Plugins.Network when
   // @capacitor/network is installed (APK v1.3.6+); null when absent.
   try {
     const C = window.Capacitor;
@@ -2558,58 +2472,95 @@ async function initNetworkStatus() {
     await NP.addListener("networkStatusChange", (s) => { if (s) setOnline(!!s.connected); });
   } catch (e) { /* listener is best-effort */ }
 }
-function remindersOn() {
-  try { return localStorage.getItem("hn-reminders-on") === "1"; } catch (e) { return false; }
-}
-function markRemindersAsked() {
-  try { localStorage.setItem("hn-reminders-asked", "1"); } catch (e) { /* ignore */ }
-}
-function localTodayStr() {
-  const d = new Date();
-  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-}
-function hasEntryToday() {
-  const today = localTodayStr();
-  if (entriesCache.some((e) => e.date === today)) return true;
-  if (zeroDaysCache.includes(today)) return true;
-  try { return localStorage.getItem("hn-last-entry-date") === today; } catch (e) { return false; }
-}
-async function scheduleLocalReminder() {
-  // APK only. Re-runs on every app open with the same fixed id, so
-  // re-scheduling replaces the old one and the 09:00 daily reminder
-  // survives reboots and stays until uninstall.
-  if (!isCapacitor() || !remindersOn()) return;
+
+/* Sync the reminder state to the phone. Called on every app open
+   (loadAll), login, entry save, zero-day save/delete — so the native
+   window always knows the newest activity date and a saved today
+   silences today's remaining slots WITHOUT killing tomorrow's
+   (the old code cancelled the single repeating alarm on save, which
+   is why reminders "turned off" and never came back until the app
+   was opened again). */
+async function syncLocalReminder() {
+  if (!isCapacitor()) return;
+  const on = remindersOn();
+  const last = lastActivityDate() || localTodayStr();
+  const native = nativeReminderPlugin();
+  if (native) {
+    try {
+      await native.syncSettings({
+        remindersOn: on,
+        lastActivityDate: last,
+        title: "হিসাব নিকাশ",
+        bodyMorning: I18N.bn.reminderMsg,
+        bodyAfternoon: I18N.bn.reminderMsgAfternoon,
+      });
+      // One-time migration: cancel the old repeating alarm (id 1001)
+      // so it can never double-fire beside the native scheduler.
+      let migrated = false;
+      try { migrated = localStorage.getItem("hn-native-reminder-v2") === "1"; } catch (e) { /* ignore */ }
+      if (!migrated) {
+        const LN = localNotificationsPlugin();
+        if (LN) { try { await LN.cancel({ notifications: [{ id: 1001 }] }); } catch (e) { /* ignore */ } }
+        try { localStorage.setItem("hn-native-reminder-v2", "1"); } catch (e) { /* ignore */ }
+      }
+    } catch (e) { /* plugin not ready — next app open retries */ }
+    return;
+  }
+  // Older APK without the native scheduler: queue a 7-day window of
+  // one-shot local notifications (both slots), skipping today's
+  // slots when today is already written. Refreshed on every open.
   const LN = localNotificationsPlugin();
   if (!LN) return;
   try {
-    if (hasEntryToday()) {
-      // Today's accounts are already written — no notification today.
-      await LN.cancel({ notifications: [{ id: LOCAL_REMINDER_ID }] });
-      return;
+    const ids = [];
+    for (let i = 0; i < 14; i++) ids.push({ id: 1001 + i });
+    await LN.cancel({ notifications: ids });
+    if (!on) return;
+    const now = new Date();
+    const todayDone = hasEntryToday();
+    const notifications = [];
+    for (let d = 0; d < 7; d++) {
+      REMINDER_SLOTS.forEach((slot, si) => {
+        if (d === 0 && todayDone) return;
+        const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, slot.hour, slot.minute, 0, 0);
+        if (at <= now) return;
+        notifications.push({
+          id: 1001 + d * 2 + si,
+          title: "হিসাব নিকাশ",
+          body: I18N.bn[slot.bodyKey],
+          schedule: { at, allowWhileIdle: true },
+        });
+      });
     }
-    await LN.schedule({ notifications: [{
-      id: LOCAL_REMINDER_ID,
-      title: "হিসাব নিকাশ",
-      body: I18N.bn.reminderMsg,
-      schedule: { on: { hour: 9, minute: 0 }, repeats: true },
-    }] });
+    if (notifications.length) await LN.schedule({ notifications });
   } catch (e) { /* plugin not ready — next app open retries */ }
 }
-async function cancelLocalReminder() {
-  if (!isCapacitor()) return;
-  const LN = localNotificationsPlugin();
-  if (!LN) return;
-  try { await LN.cancel({ notifications: [{ id: LOCAL_REMINDER_ID }] }); } catch (e) { /* ignore */ }
-}
+
 async function autoPromptReminders() {
-  // Ask once per install, the first time a logged-in user opens the app
-  // with reminders still off. Shows the phone's own native allow/block
-  // dialog — never a custom modal. After a real decision (allow or deny)
-  // the "asked" flag is set and this never auto-prompts again; dismissing
-  // the dialog without deciding leaves the flag unset so it can ask again.
+  // The phone itself asks once, the first time a logged-in user opens
+  // the app with reminders still off — never a custom modal, and
+  // there is no settings section to visit (v10.21). Allowed = on
+  // forever; denied = remembered, never nagged again. When already
+  // on, this self-heals: permission + schedule are re-checked and
+  // restored on every open (update, reinstall, revoked-then-granted).
   if (!currentUser) return;
+  if (remindersOn()) {
+    if (isCapacitor()) {
+      const LN = localNotificationsPlugin();
+      if (LN) {
+        try {
+          const st = await LN.checkPermissions();
+          if (st && st.display === "granted") syncLocalReminder();
+        } catch (e) { /* retry next open */ }
+      } else {
+        syncLocalReminder();
+      }
+    } else {
+      syncPushSubscription();
+    }
+    return;
+  }
   try {
-    if (localStorage.getItem("hn-reminders-on") === "1") return;
     if (localStorage.getItem("hn-reminders-asked") === "1") return;
   } catch (e) { return; }
   if (isCapacitor()) {
@@ -2621,8 +2572,7 @@ async function autoPromptReminders() {
       if (disp === "granted") {
         try { localStorage.setItem("hn-reminders-on", "1"); } catch (e) { /* ignore */ }
         markRemindersAsked();
-        scheduleLocalReminder();
-        updateNotifyUI();
+        syncLocalReminder();
         return;
       }
       if (disp === "denied") { markRemindersAsked(); return; }
@@ -2631,8 +2581,7 @@ async function autoPromptReminders() {
       if (res && res.display === "granted") {
         try { localStorage.setItem("hn-reminders-on", "1"); } catch (e) { /* ignore */ }
         markRemindersAsked();
-        scheduleLocalReminder();
-        updateNotifyUI();
+        syncLocalReminder();
       } else if (res && res.display === "denied") {
         markRemindersAsked();
       }
@@ -2645,7 +2594,7 @@ async function autoPromptReminders() {
   try {
     const perm = await Notification.requestPermission();
     if (perm === "granted") {
-      await enableReminders();
+      await enablePushReminders();
       markRemindersAsked();
     } else if (perm === "denied") {
       markRemindersAsked();
@@ -2653,127 +2602,73 @@ async function autoPromptReminders() {
   } catch (e) { /* will retry on next open */ }
 }
 
-function updateNotifyUI() {
-  const enableBtn = $("notifyEnableBtn"), disableBtn = $("notifyDisableBtn");
-  const statusEl = $("notifyStatus");
-  const supported = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
-  let on = false;
-  try { on = localStorage.getItem("hn-reminders-on") === "1"; } catch (e) { /* ignore */ }
-  if (isCapacitor()) {
-    // APK: Web Push can never work in the WebView (no PushManager) — the
-    // reminder is a native local notification instead (v10.2).
-    if (!localNotificationsPlugin()) {
-      statusEl.textContent = t("notifyUnsupported");
-      enableBtn.classList.add("hidden"); disableBtn.classList.add("hidden");
-      return;
-    }
-    if (on) {
-      statusEl.textContent = t("notifyOn");
-      enableBtn.classList.add("hidden"); disableBtn.classList.remove("hidden");
-    } else {
-      statusEl.textContent = t("notifyOff");
-      enableBtn.classList.remove("hidden"); disableBtn.classList.add("hidden");
-    }
-    return;
-  }
-  if (!supported) {
-    statusEl.textContent = t("notifyUnsupported");
-    enableBtn.classList.add("hidden"); disableBtn.classList.add("hidden");
-    return;
-  }
-  if (Notification.permission === "denied") {
-    statusEl.textContent = t("notifyDenied");
-    enableBtn.classList.remove("hidden"); disableBtn.classList.add("hidden");
-    return;
-  }
-  if (on && Notification.permission === "granted") {
-    statusEl.textContent = t("notifyOn");
-    enableBtn.classList.add("hidden"); disableBtn.classList.remove("hidden");
-  } else {
-    statusEl.textContent = t("notifyOff");
-    enableBtn.classList.remove("hidden"); disableBtn.classList.add("hidden");
-  }
-}
-
-async function enableReminders() {
-  const statusEl = $("notifyStatus");
-  if (isCapacitor()) {
-    // APK: ask the native Android permission, then schedule the daily
-    // 09:00 local notification (v10.2). No Web Push here — no PushManager.
-    const LN = localNotificationsPlugin();
-    if (!LN) { statusEl.textContent = t("notifyUnsupported"); return; }
-    let res = null;
-    try { res = await LN.requestPermissions(); } catch (e) { /* ignore */ }
-    if (!res || res.display !== "granted") {
-      if (res && res.display === "denied") markRemindersAsked();
-      statusEl.textContent = t("notifyDeniedNative");
-      $("notifyEnableBtn").classList.remove("hidden");
-      $("notifyDisableBtn").classList.add("hidden");
-      return;
-    }
-    try { localStorage.setItem("hn-reminders-on", "1"); } catch (e) { /* ignore */ }
-    markRemindersAsked();
-    await scheduleLocalReminder();
-    updateNotifyUI();
-    return;
-  }
-  if (!("Notification" in window)) { statusEl.textContent = t("notifyUnsupported"); return; }
+async function enablePushReminders() {
+  // PWA only: subscribe to Web Push and tie it to this user. The
+  // server trigger sends at 09:00 and 14:30 Asia/Dhaka when today's
+  // hisab is not written yet.
+  if (!("Notification" in window)) return;
   let perm = Notification.permission;
   if (perm === "default") perm = await Notification.requestPermission();
   if (perm === "denied") markRemindersAsked();
-  if (perm !== "granted") { statusEl.textContent = t("notifyNeedPermission"); updateNotifyUI(); return; }
+  if (perm !== "granted") return;
   try {
-    const cfg = await (await apiFetch("/api/config")).json();
-    if (!cfg.push_enabled || !cfg.vapid_public_key) {
-      // No server push yet — local + catch-up reminders still work.
-      statusEl.textContent = t("notifyNoServerPush");
-      try { localStorage.setItem("hn-reminders-on", "1"); } catch (e) { /* ignore */ }
-      updateNotifyUI();
-      return;
-    }
-    const reg = await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
-    if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlB64ToUint8(cfg.vapid_public_key),
-      });
-    }
-    await apiFetch("/api/push/subscribe", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ device_id: deviceId(), subscription: sub.toJSON() }),
-    });
-    try { localStorage.setItem("hn-reminders-on", "1"); } catch (e) { /* ignore */ }
-  } catch (e) { statusEl.textContent = t("notifyNoServerPush"); }
-  updateNotifyUI();
-}
-async function disableReminders() {
-  // APK first: cancel the daily local notification (guarded no-op in the
-  // PWA). The "asked" flag is NOT cleared — the user decided; they can
-  // re-enable from the card any time.
-  await cancelLocalReminder();
-  try { localStorage.setItem("hn-reminders-on", "0"); } catch (e) { /* ignore */ }
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
-    if (sub) {
-      await apiFetch("/api/push/unsubscribe", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ device_id: deviceId(), endpoint: sub.endpoint }),
-      });
-      await sub.unsubscribe();
-    }
+    localStorage.setItem("hn-reminders-on", "1");
   } catch (e) { /* ignore */ }
-  updateNotifyUI();
+  await syncPushSubscription();
 }
-$("notifyEnableBtn").addEventListener("click", enableReminders);
-$("notifyDisableBtn").addEventListener("click", disableReminders);
-$("missedGoBtn").addEventListener("click", () => {
-  closeDrawer(); // the form is on the main screen (v10.20)
-  $("entryDate").value = new Date().toISOString().slice(0, 10);
-  $("entryForm").scrollIntoView({ behavior: "smooth" });
-  $("amount").focus();
-});
+
+/* PWA catch-up: the app opened after a slot passed and today is not
+   written yet — show that slot's reminder now, once per slot per day.
+   (APK needs none of this: the native alarms fire on time.) */
+async function checkLocalReminderSlots() {
+  if (isCapacitor() || !currentUser || !remindersOn()) return;
+  if (hasEntryToday()) return;
+  if (!("serviceWorker" in navigator) || !("Notification" in window)) return;
+  if (Notification.permission !== "granted") return;
+  const now = new Date();
+  const today = localTodayStr();
+  for (const slot of REMINDER_SLOTS) {
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), slot.hour, slot.minute, 0, 0);
+    if (now < at) continue;
+    const key = today + "T" + String(slot.hour).padStart(2, "0") + ":" + String(slot.minute).padStart(2, "0");
+    let shown = null;
+    try { shown = localStorage.getItem("hn-last-shown-slot"); } catch (e) { /* ignore */ }
+    if (shown === key) continue;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification("হিসাব নিকাশ", {
+        body: t(slot.bodyKey),
+        icon: "/static/icon-192.png", badge: "/static/icon.svg",
+        tag: "hn-daily-reminder",
+      });
+      try { localStorage.setItem("hn-last-shown-slot", key); } catch (e) { /* ignore */ }
+    } catch (e) { /* in-app state still correct */ }
+    break; // one catch-up per open, the earliest missed slot
+  }
+}
+
+async function checkReminders() {
+  if (!getToken()) return; // logged out — nothing personal to check
+  checkLocalReminderSlots();
+  if (!isOnline()) return;
+  try {
+    const res = await apiFetch("/api/reminders/status");
+    if (!res.ok) return;
+    const st = await res.json();
+    reminderStatusCache = st;
+    if (st.last_entry_date) {
+      try { localStorage.setItem("hn-last-entry-date", st.last_entry_date); } catch (e) { /* ignore */ }
+      syncLocalReminder(); // native window learns the server's date too
+    }
+    // Ask the service worker to re-run its check when connectivity returns.
+    if ("serviceWorker" in navigator && "SyncManager" in window) {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        await reg.sync.register("hn-reminder-check");
+      } catch (e) { /* sync not supported — load/online checks still run */ }
+    }
+  } catch (e) { /* offline — local checks already ran */ }
+}
 window.addEventListener("online", () => { setOnline(true); checkReminders(); });
 window.addEventListener("offline", () => { setOnline(false); });
 // Coming back to the app: while offline, probe at once instead of
@@ -2792,7 +2687,7 @@ try {
   });
 } catch (e) { /* listeners are best-effort */ }
 // Relative times ("৩ ঘণ্টা আগে") age live; local missed check re-runs.
-setInterval(() => { renderReminderHistory(reminderHistoryCache); localMissedCheck(); }, 60000);
+setInterval(() => { checkLocalReminderSlots(); }, 60000);
 
 // PWA: register service worker.
 if ("serviceWorker" in navigator) {

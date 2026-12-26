@@ -10,8 +10,8 @@
    Triggers in stable Chrome. The 'sync' + in-app checks make sure a missed
    reminder still shows as soon as the app opens or the internet returns,
    with its original due time. */
-const CACHE = "hisab-nikash-v5";
-const SHELL = ["/", "/static/app.js", "/static/icon.svg", "/manifest.json"];
+const CACHE = "hisab-nikash-v6";
+const SHELL = ["/", "/static/app.js", "/static/tailwind-play.js", "/static/icon.svg", "/manifest.json"];
 
 // The service worker cannot read localStorage — the page hands it the
 // login token (message type "auth-token") so the Background Sync catch-up
@@ -37,14 +37,22 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   // Only cache same-origin GETs; API calls always go to the network.
   if (event.request.method !== "GET" || url.pathname.startsWith("/api")) return;
+  // v10.21 stale-while-revalidate: repeat opens paint instantly from
+  // cache (network-first made every open wait on a slow connection);
+  // the fresh copy is stored for the next open.
   event.respondWith(
-    fetch(event.request)
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-        return res;
-      })
-      .catch(() => caches.match(event.request))
+    caches.match(event.request).then((cached) => {
+      const network = fetch(event.request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || network;
+    })
   );
 });
 
@@ -101,7 +109,11 @@ self.addEventListener("sync", (event) => {
         if (!res.ok) return;
         const st = await res.json();
         if (!st.due || !st.due_at) return;
-        const body = "আজকের হিসাব কি লিখেছো? আজকের দিনটাও তোমার দৈনন্দিন হিসাবের মধ্যে পড়ে — এখনই অ্যাপে ঢুকে আজকের খরচ বা আয় লিখে ফেলো।\nআসার কথা ছিল: " + bnDateTime(st.due_at);
+        const afternoon = new Date().getHours() >= 12;
+        const msg = afternoon
+          ? "আজকের হিসাব কি লেখা হয়েছে? না লিখলে এখনই লিখে ফেলো — আর আজ যদি কোনো খরচ-আয় না থাকে, তাহলে অ্যাপে ঢুকে সেটাও জানিয়ে দাও।"
+          : "আজকের হিসাব কি লিখেছো? আজকের দিনটাও তোমার দৈনন্দিন হিসাবের মধ্যে পড়ে — এখনই অ্যাপে ঢুকে আজকের খরচ বা আয় লিখে ফেলো।";
+        const body = msg + "\nআসার কথা ছিল: " + bnDateTime(st.due_at);
         return self.registration.showNotification("হিসাব নিকাশ — আজকের হিসাব", {
           body,
           icon: "/static/icon-192.png",

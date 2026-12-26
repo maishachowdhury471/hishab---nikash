@@ -495,6 +495,7 @@ def config(db: Session = Depends(get_db)):
     return {"vapid_public_key": rem.vapid_public_key(),
             "push_enabled": rem.push_enabled(),
             "reminder_hour": rem.REMINDER_HOUR,
+            "reminder_times": ["09:00", "14:30"],
             "google_client_id": authmod.google_client_id(),
             "google_enabled": authmod.google_enabled(),
             "maintenance_mode": mode,
@@ -594,11 +595,11 @@ def reminder_shown(payload: ReminderShownIn, db: Session = Depends(get_db),
 @app.post("/api/reminders/trigger")
 def reminder_trigger(x_reminder_secret: str = Header(default=""),
                      db: Session = Depends(get_db)):
-    """Daily cron entry point (cron-job.org calls this once a day).
-    Header: X-Reminder-Secret: <REMINDER_SECRET env value>.
-    Checked per user: only users whose own last entry is more than 1 day
-    old get a reminder, sent only to THEIR push subscriptions, with
-    per-user de-dup (max one reminder per user per day)."""
+    """Cron entry point (cron-job.org calls this at 09:00 and 14:30
+    Asia/Dhaka). Header: X-Reminder-Secret: <REMINDER_SECRET env value>.
+    Checked per user: only users who have not written today's hisab
+    yet (entry or zero-day) get this slot's reminder, sent only to
+    THEIR push subscriptions, de-duplicated per slot."""
     secret = os.environ.get("REMINDER_SECRET", "").strip()
     if not secret:
         raise HTTPException(status_code=503,
@@ -607,7 +608,7 @@ def reminder_trigger(x_reminder_secret: str = Header(default=""),
         raise HTTPException(status_code=401, detail="bad reminder secret")
     now = rem.now_dhaka()
     today = now.date()
-    due_at = rem.due_time_for(today)
+    due_at, message = rem.slot_for(now)
     users = db.query(User).all()
     sent = failed = skipped = 0
     dead_endpoints = []
@@ -625,13 +626,13 @@ def reminder_trigger(x_reminder_secret: str = Header(default=""),
             PushSubscription.user_id == user.id).all()
         for sub in subs:
             if rem.already_logged_today(db, sub.device_id, today,
-                                        user_id=user.id):
+                                        user_id=user.id, due_at=due_at):
                 skipped += 1
                 continue
             if not rem.push_enabled():
                 skipped += 1
                 continue
-            payload = {"title": rem.TITLE_BN, "body": rem.MESSAGE_BN,
+            payload = {"title": rem.TITLE_BN, "body": message,
                        "due_at": due_at.isoformat(), "sent_at": now.isoformat(),
                        "missed_dates": st["missed_dates"]}
             try:
@@ -647,13 +648,14 @@ def reminder_trigger(x_reminder_secret: str = Header(default=""),
             db.add(ReminderLog(user_id=user.id, device_id=sub.device_id,
                                kind="daily", channel="push", due_at=due_at,
                                sent_at=now, status=status,
-                               message=rem.MESSAGE_BN))
+                               message=message))
             db.commit()
     for endpoint in dead_endpoints:
         db.query(PushSubscription).filter(
             PushSubscription.endpoint == endpoint).delete()
     db.commit()
     return {"due": any_due, "due_date": today.isoformat(),
+            "slot": due_at.strftime("%H:%M"),
             "sent": sent, "failed": failed, "skipped": skipped,
             "subscriptions": db.query(PushSubscription).count(),
             "users_checked": len(users),

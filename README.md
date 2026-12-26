@@ -23,10 +23,13 @@ sample data.
   month's real totals; a warning when a category rises more than 30%
   over last month. No external AI API — everything is rule-based and
   free to run.
-- **Daily reminder:** if no entry is written for more than a day, a
-  notification arrives at 9:00 AM (Asia/Dhaka), at most once a day.
-  Missed reminders are shown with their original time when the app is
-  opened again.
+- **Daily reminders:** two notifications a day, 9:00 AM and 2:30 PM
+  (Asia/Dhaka), asking for today's entry. Once today's entry or
+  zero-day is saved, that day's remaining reminder stays silent. In
+  the Android APK they are native on-device alarms and fire offline
+  with the app closed; the PWA uses Web Push plus a catch-up
+  notification when the app opens. There is no reminder settings
+  section — the phone's Allow prompt on first open turns them on.
 - **Offline support:** the app opens and accepts entries without
   internet; entries are queued and sent when the connection returns.
 - **Dark/light mode;** Bangla digits in Bangla mode.
@@ -88,7 +91,7 @@ Tests use a temporary SQLite database and never touch real data.
 | `GOOGLE_CLIENT_ID` | Google Sign-In OAuth client ID | Google login button stays hidden |
 | `ADMIN_EMAIL` | Permanent admin's email | The default admin email in code is used |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Server push notifications | Server push off; in-app reminders still work |
-| `REMINDER_SECRET` | Secret for the daily reminder trigger | Trigger does not work |
+| `REMINDER_SECRET` | Secret for the reminder trigger (09:00 + 14:30) | Trigger does not work |
 
 Never commit real secret values to Git — keep them in Railway
 Variables only. Generate VAPID keys with:
@@ -105,11 +108,13 @@ Variables only. Generate VAPID keys with:
 3. Set the **Client ID** as `GOOGLE_CLIENT_ID`. No client secret is
    needed.
 
-### Daily reminder trigger (9:00 AM)
+### Daily reminder trigger (9:00 AM and 2:30 PM)
 
 Railway cannot call the app on a schedule by itself, so use a free
 cron service (for example cron-job.org) to POST every day at 09:00
-(Asia/Dhaka):
+and again at 14:30 (Asia/Dhaka). The endpoint picks the slot from
+the time of day and only notifies users who have not written
+today's entry yet:
 
 - **URL:** `https://<your-domain>/api/reminders/trigger`
 - **Header:** `X-Reminder-Secret: <your REMINDER_SECRET value>`

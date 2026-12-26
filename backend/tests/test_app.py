@@ -343,11 +343,13 @@ def test_reminder_due_when_last_entry_3_days_ago():
     assert st["due_at"].endswith("T09:00:00")  # 9 AM Dhaka on latest missed day
 
 
-def test_reminder_not_due_when_entry_yesterday_or_today():
+def test_reminder_due_when_today_not_written_yet():
+    # v10.21: reminders ask for TODAY's hisab twice a day (09:00 +
+    # 14:30) — yesterday written but today not yet is still due.
     _add({"type": "expense", "amount": 100, "category": "bazar",
           "note": "", "date": (TODAY - timedelta(days=1)).isoformat()})
     st = client.get("/api/reminders/status", headers=_h()).json()
-    assert st["due"] is False and st["missed_dates"] == []
+    assert st["due"] is True and st["missed_dates"] == []
     setup_function()
     _add({"type": "income", "amount": 100, "category": "beton",
           "note": "", "date": TODAY.isoformat()})
@@ -418,11 +420,28 @@ def test_trigger_dedup_and_history():
         assert len(hist) == 1
         row = hist[0]
         assert row["status"] == "failed" and row["channel"] == "push"
-        assert row["due_at"].endswith("T09:00:00")
+        assert row["due_at"].endswith(("T09:00:00", "T14:30:00"))
+        assert first["slot"] in ("09:00", "14:30")
         assert row["sent_at"] is not None
         assert "আজকের হিসাব" in row["message"]
     finally:
         _restore_env(old)
+
+
+def test_reminder_slots_morning_and_afternoon():
+    from datetime import datetime
+    from backend.app import reminders as rem
+    due_at, msg = rem.slot_for(datetime(2026, 12, 26, 9, 0))
+    assert due_at.hour == 9 and due_at.minute == 0
+    assert msg == rem.MESSAGE_BN
+    due_at, msg = rem.slot_for(datetime(2026, 12, 26, 14, 30))
+    assert due_at.hour == 14 and due_at.minute == 30
+    assert msg == rem.MESSAGE_AFTERNOON_BN
+    assert "আজকের হিসাব" in msg
+    nxt = rem.next_slot_after(datetime(2026, 12, 26, 10, 0))
+    assert (nxt.hour, nxt.minute) == (14, 30)
+    nxt = rem.next_slot_after(datetime(2026, 12, 26, 15, 0))
+    assert (nxt.day, nxt.hour, nxt.minute) == (27, 9, 0)
 
 
 def test_trigger_not_due_sends_nothing():
@@ -1014,11 +1033,18 @@ def test_zero_day_is_per_user():
                       headers=_h(other["token"])).json() == []
 
 
-def test_reminder_status_zero_day_yesterday_not_due():
+def test_reminder_status_zero_day_yesterday_due_today():
+    # v10.21: a zero-day yesterday does not silence today's reminders.
     _zero((TODAY - timedelta(days=1)).isoformat())
     st = client.get("/api/reminders/status", headers=_h()).json()
-    assert st["due"] is False and st["missed_dates"] == []
+    assert st["due"] is True and st["missed_dates"] == []
     assert st["last_entry_date"] == (TODAY - timedelta(days=1)).isoformat()
+
+
+def test_reminder_status_zero_day_today_not_due():
+    _zero(TODAY.isoformat())
+    st = client.get("/api/reminders/status", headers=_h()).json()
+    assert st["due"] is False
 
 
 def test_reminder_status_zero_day_3_days_ago_missed_after():

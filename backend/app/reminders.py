@@ -1,10 +1,11 @@
 """Daily reminder rules + Web Push sending for Hisab Nikash.
 
-Rule (per user — every account has its own entries): a reminder is due
-when THAT user's last saved entry is more than 1 day old — i.e. at least
-one whole day has passed with no entry. Reminder time is 09:00 Asia/Dhaka.
-At most one reminder per day per user per device (de-duplicated on the
-due date).
+Rule (per user — every account has its own entries; v10.21, Roni
+2026-12-26): two reminders a day, 09:00 and 14:30 Asia/Dhaka, asking
+for TODAY's hisab. A slot is due when that user has no entry and no
+zero-day dated today yet; once today is saved, the day's remaining
+slot stays silent and the next day both are armed again. At most one
+reminder per slot per user per device (de-duplicated on the slot).
 
 Honest platform limit (do not pretend otherwise): a PWA cannot fire a
 notification on time when Chrome is fully closed / force-stopped and the
@@ -42,6 +43,14 @@ MESSAGE_BN = ("আজকের হিসাব কি লিখেছো? আজ
 MESSAGE_EN = ("Have you written today's accounts yet? Today is part of "
               "your daily accounts too — open the app now and write "
               "today's expense or income.")
+MESSAGE_AFTERNOON_BN = ("আজকের হিসাব কি লেখা হয়েছে? না লিখলে এখনই লিখে "
+                        "ফেলো — আর আজ যদি কোনো খরচ-আয় না থাকে, তাহলে "
+                        "অ্যাপে ঢুকে সেটাও জানিয়ে দাও।")
+MESSAGE_AFTERNOON_EN = ("Have you written today's accounts yet? If not, "
+                        "write them now — and if there was no expense or "
+                        "income today, open the app and mark that too.")
+# (hour, minute, Bangla body) — the two daily slots, Asia/Dhaka.
+SLOTS = [(9, 0, MESSAGE_BN), (14, 30, MESSAGE_AFTERNOON_BN)]
 TITLE_BN = "হিসাব নিকাশ — আজকের হিসাব"
 TITLE_EN = "Hisab Nikash — Today's accounts"
 
@@ -56,8 +65,24 @@ def today_dhaka() -> date:
 
 
 def due_time_for(d: date) -> datetime:
-    """The reminder for day `d` is due at 09:00 Dhaka that day."""
+    """The morning reminder for day `d` is due at 09:00 Dhaka that day."""
     return datetime.combine(d, time(REMINDER_HOUR, 0))
+
+
+def slot_for(now: datetime):
+    """Which slot a trigger call belongs to: before noon = 09:00 slot,
+    from noon on = 14:30 slot. Returns (due_at, message_bn)."""
+    hour, minute, message = SLOTS[0] if now.hour < 12 else SLOTS[1]
+    return datetime.combine(now.date(), time(hour, minute)), message
+
+
+def next_slot_after(now: datetime) -> datetime:
+    for hour, minute, _msg in SLOTS:
+        at = datetime.combine(now.date(), time(hour, minute))
+        if at > now:
+            return at
+    hour, minute, _msg = SLOTS[0]
+    return datetime.combine(now.date() + timedelta(days=1), time(hour, minute))
 
 
 def push_enabled() -> bool:
@@ -104,15 +129,14 @@ def compute_status(db, user_id=None, now=None):
         missed.append(d)
         d += timedelta(days=1)
     missed = missed[-30:]  # keep the list short; missed_count is exact
-    due = len(missed) > 0
+    # v10.21: due whenever today is not written yet (entry or zero-day).
+    due = last < today
     if due:
-        due_at = due_time_for(missed[-1])
-        next_due = due_at
+        due_at = due_time_for(today)
+        next_due = next_slot_after(now)
     else:
         due_at = None
-        # Next reminder: 09:00 today if it hasn't passed, else tomorrow.
-        next_due = due_time_for(today) if now < due_time_for(today) \
-            else due_time_for(today + timedelta(days=1))
+        next_due = next_slot_after(now)
     return {"last_entry_date": last.isoformat(),
             "days_since_last_entry": days_since,
             "missed_dates": [m.isoformat() for m in missed],
@@ -137,10 +161,16 @@ def reminder_out(r: ReminderLog) -> dict:
             "status": r.status, "message": r.message or ""}
 
 
-def already_logged_today(db, device_id, due_date: date, user_id=None) -> bool:
-    """One reminder per user per device per due date — the de-dup check."""
-    start = datetime.combine(due_date, time(0, 0))
-    end = start + timedelta(days=1)
+def already_logged_today(db, device_id, due_date: date, user_id=None,
+                         due_at=None) -> bool:
+    """One reminder per user per device per slot — the de-dup check.
+    With due_at given, only that exact slot counts (09:00 and 14:30
+    are separate reminders); without it, the whole day counts."""
+    if due_at is not None:
+        start, end = due_at, due_at + timedelta(minutes=1)
+    else:
+        start = datetime.combine(due_date, time(0, 0))
+        end = start + timedelta(days=1)
     q = db.query(ReminderLog).filter(
         ReminderLog.kind == "daily",
         ReminderLog.due_at >= start, ReminderLog.due_at < end)
