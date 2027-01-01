@@ -996,15 +996,22 @@ def test_zero_day_delete_and_404():
 
 
 def test_zero_day_list_only_that_month():
-    _zero((TODAY - timedelta(days=1)).isoformat())
+    yesterday = TODAY - timedelta(days=1)
+    _zero(yesterday.isoformat())
     _zero(TODAY.isoformat())
     days = client.get("/api/zero-days", params={"month": THIS_MONTH},
                       headers=_h()).json()
-    assert (TODAY - timedelta(days=1)).isoformat() in days
     assert TODAY.isoformat() in days
     days_last = client.get("/api/zero-days", params={"month": LAST_MONTH},
                            headers=_h()).json()
-    assert (TODAY - timedelta(days=1)).isoformat() not in days_last
+    # Yesterday sits in THIS_MONTH except on the 1st, when it is the
+    # last day of LAST_MONTH — it must appear in exactly its own month.
+    if yesterday.strftime("%Y-%m") == THIS_MONTH:
+        assert yesterday.isoformat() in days
+        assert yesterday.isoformat() not in days_last
+    else:
+        assert yesterday.isoformat() not in days
+        assert yesterday.isoformat() in days_last
 
 
 def test_zero_day_requires_login():

@@ -1,4 +1,4 @@
-/* Hisab Nikash — frontend (web v10.21, APK v1.5.0).
+/* Hisab Nikash — frontend (web v10.22, APK v1.5.1).
    Full Bangla first, Bangla/English toggle saved in localStorage.
    Bengali digits in Bangla mode, Latin digits in English mode.
    AI quick entry calls POST /api/parse and PRE-FILLS the form — never auto-saves.
@@ -861,6 +861,9 @@ async function logout() {
     localStorage.removeItem("hn-user");
     localStorage.removeItem("hn-avatar-cache");
     localStorage.removeItem("hn-avatar-src");
+    // v10.22: month/admin caches are per-account data — never leave
+    // them on the device for the next account that signs in.
+    clearAllDataCaches();
   } catch (e) { /* ignore */ }
   entriesCache = [];
   zeroDaysCache = [];
@@ -887,9 +890,19 @@ async function initAuth() {
   // non-staff user never flashes into the app during maintenance.
   let cachedCfg = null;
   try { cachedCfg = JSON.parse(localStorage.getItem("hn-site-cfg") || "null"); } catch (e) { /* ignore */ }
+  // v10.22: start loading the hisab data at once, in parallel with the
+  // config/session checks below. Before, loadAll() only started after
+  // both checks resolved, so on a slow network (or a Railway Free cold
+  // start) the list sat empty even though last time's data was already
+  // on the device. loadAll paints from cache synchronously, then
+  // refreshes from the network in the background.
+  let bootLoad = null;
   if (token && !(cachedCfg && cachedCfg.maintenance_mode)) {
     const cachedUser = loadCachedUser();
-    if (cachedUser) { currentUser = cachedUser; showApp(); }
+    if (cachedUser) {
+      currentUser = cachedUser; showApp();
+      bootLoad = loadAll();
+    }
   }
   // Public config tells us whether the site is in maintenance mode
   // (and its message) before we decide which screen to show. During
@@ -925,7 +938,7 @@ async function initAuth() {
     cacheCurrentUser();
     showApp();
     postTokenToSW();
-    loadAll().then(() => flushPendingQueue());
+    (bootLoad || loadAll()).then(() => flushPendingQueue());
       checkReminders();
     syncPushSubscription();
     autoPromptReminders();
@@ -940,7 +953,7 @@ async function initAuth() {
       try { currentUser = loadCachedUser() || { username: localStorage.getItem("hn-username") || "", role: "user" }; } catch (e2) { currentUser = { username: "", role: "user" }; }
       showApp();
       postTokenToSW();
-      loadAll().then(() => flushPendingQueue());
+      (bootLoad || loadAll()).then(() => flushPendingQueue());
           checkReminders();
       updateOnlineIndicator();
       if (isCapacitor()) autoPromptReminders();
@@ -1031,6 +1044,20 @@ function closeAdmin() {
 }
 async function loadAdminDashboard() {
   setAdminStatus("", false);
+  // v10.22 cache-first: paint the last saved dashboard instantly,
+  // then refresh from the network below (same data, silently updated).
+  try {
+    const cs = localStorage.getItem("hn-cache-admin-stats");
+    const cm = localStorage.getItem("hn-cache-admin-settings");
+    const cu = localStorage.getItem("hn-cache-admin-users");
+    if (cs && cm && cu) {
+      renderAdminStats(JSON.parse(cs));
+      adminSettingsCache = JSON.parse(cm);
+      renderAdminSettings(adminSettingsCache);
+      adminUsersCache = JSON.parse(cu);
+      renderAdminUsers();
+    }
+  } catch (e) { /* ignore — network load below still runs */ }
   try {
     const [sRes, setRes, uRes] = await Promise.all([
       apiFetch("/api/admin/stats"),
@@ -1935,49 +1962,142 @@ function refreshDataIfStale() {
   try { if ($("editId") && $("editId").value) return; } catch (e) { /* ignore */ }
   loadAll();
 }
+let loadAllQueued = false;
+/* v10.22 cache-first paint: the month data already on this device
+   (entries + summary + zero-days from the last load) renders in the
+   same frame the app opens / the month switches — no waiting on the
+   network, a Railway Free cold start, or a slow connection. The
+   network refresh then replaces it silently if anything changed.
+   Returns true when a cache existed (even an empty month). */
+function paintFromCache(month) {
+  const cached = loadMonthCache(month);
+  const zero = loadZeroDaysCache(month);
+  const hasZero = (() => {
+    try { return localStorage.getItem(monthCacheKey("zerodays", month)) != null
+      || localStorage.getItem("hn-cache-zerodays-" + month) != null; }
+    catch (e) { return false; }
+  })();
+  if (!cached && !hasZero) return false;
+  entriesCache = (cached && cached.entries) || [];
+  summaryCache = (cached && cached.summary) || null;
+  zeroDaysCache = zero;
+  mergePendingIntoCache();
+  renderAll();
+  return true;
+}
+/* First-ever load with nothing cached yet: clean skeleton rows that
+   match the list layout instead of a blank screen (v10.22). */
+function paintSkeleton() {
+  const row = '<div class="py-3 animate-pulse" aria-hidden="true">'
+    + '<div class="h-4 rounded bg-gray-200 dark:bg-gray-700 w-2/5"></div>'
+    + '<div class="h-3 rounded bg-gray-100 dark:bg-gray-800 w-3/5 mt-2"></div></div>';
+  $("entryList").innerHTML = row.repeat(5);
+  $("emptyList").classList.add("hidden");
+  $("categoryBars").innerHTML = row.repeat(3);
+  $("emptySummary").classList.add("hidden");
+  $("compareCards").innerHTML =
+    '<div class="h-16 rounded-lg bg-gray-100 dark:bg-gray-800 animate-pulse" aria-hidden="true"></div>'.repeat(3);
+  $("compareTable").innerHTML = "";
+  $("emptyCompare").classList.add("hidden");
+}
+function shiftMonthStr(month, delta) {
+  const [y, m] = month.split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+}
+/* Warm the neighbouring months in the background (v10.22) so tapping
+   prev/next month also paints instantly. Cache-only: never renders,
+   never blocks, failures are silent. */
+let prefetchRunning = false;
+async function prefetchAdjacentMonths(month) {
+  if (prefetchRunning || !getToken() || !isOnline()) return;
+  prefetchRunning = true;
+  try {
+    for (const m of [shiftMonthStr(month, -1), shiftMonthStr(month, 1)]) {
+      if (!getToken()) break;
+      try {
+        const [eRes, sRes, zRes] = await Promise.all([
+          apiFetch(`/api/entries?month=${m}`),
+          apiFetch(`/api/summary?month=${m}&lang=${lang}`),
+          apiFetch(`/api/zero-days?month=${m}`),
+        ]);
+        if (eRes.ok && sRes.ok) {
+          saveMonthCache(m, await eRes.json(), await sRes.json());
+        }
+        if (zRes.ok) saveZeroDaysCache(m, await zRes.json());
+      } catch (e) { /* background warm-up only */ }
+    }
+  } finally { prefetchRunning = false; }
+}
 async function loadAll() {
-  if (loadAllRunning) return; // never two loads in flight (v10.10)
+  const month = curMonth;
+  // Instant paint first — even if a load is already in flight, a month
+  // switch must show that month's cached data immediately (v10.22;
+  // before, the switch was silently dropped while loading).
+  const painted = paintFromCache(month);
+  if (!painted && !loadAllRunning) paintSkeleton();
+  if (loadAllRunning) { loadAllQueued = true; return; }
   loadAllRunning = true;
   try {
-    $("monthLabel").textContent = monthLabel(curMonth);
-    $("monthInput").value = curMonth;
+    $("monthLabel").textContent = monthLabel(month);
+    $("monthInput").value = month;
     try {
       const [eRes, sRes, zRes] = await Promise.all([
-        apiFetch(`/api/entries?month=${curMonth}`),
-        apiFetch(`/api/summary?month=${curMonth}&lang=${lang}`),
-        apiFetch(`/api/zero-days?month=${curMonth}`),
+        apiFetch(`/api/entries?month=${month}`),
+        apiFetch(`/api/summary?month=${month}&lang=${lang}`),
+        apiFetch(`/api/zero-days?month=${month}`),
       ]);
-      entriesCache = eRes.ok ? await eRes.json() : [];
-      summaryCache = sRes.ok ? await sRes.json() : null;
-      zeroDaysCache = zRes.ok ? await zRes.json() : [];
-      if (eRes.ok && sRes.ok) {
-        // Online and fresh: server is the source of truth. Layer this
-        // month's not-yet-synced ops back on top (v10.3), then cache.
+      const freshEntries = eRes.ok ? await eRes.json() : null;
+      const freshSummary = sRes.ok ? await sRes.json() : null;
+      const freshZero = zRes.ok ? await zRes.json() : null;
+      if (freshEntries && freshSummary) {
+        // Online and fresh: server is the source of truth — deleted or
+        // edited entries can never resurrect from the painted cache.
+        // Layer this month's not-yet-synced ops back on top (v10.3),
+        // then cache. Only touch the screen if this month is still
+        // the one being viewed.
+        if (curMonth === month) {
+          entriesCache = freshEntries;
+          summaryCache = freshSummary;
+          if (freshZero) zeroDaysCache = freshZero;
+          mergePendingIntoCache();
+          saveMonthCache(month, entriesCache, summaryCache);
+          if (freshZero) saveZeroDaysCache(month, zeroDaysCache);
+        } else {
+          saveMonthCache(month, freshEntries, freshSummary);
+          if (freshZero) saveZeroDaysCache(month, freshZero);
+        }
+      } else if (curMonth === month && !painted) {
+        entriesCache = freshEntries || [];
+        summaryCache = freshSummary;
+        zeroDaysCache = freshZero || [];
         mergePendingIntoCache();
-        saveMonthCache(curMonth, entriesCache, summaryCache);
-        saveZeroDaysCache(curMonth, zeroDaysCache);
       }
     } catch (e) {
-      // Network throw (offline): fall back to the last-loaded month data.
-      // A 401 is a *response*, not a throw, so this never masks a logout.
-      const cached = loadMonthCache(curMonth);
-      if (cached) {
-        entriesCache = cached.entries || [];
-        summaryCache = cached.summary || null;
-      } else {
+      // Network throw (offline): the cache paint above already shows
+      // the last-loaded data. A 401 is a *response*, not a throw, so
+      // this never masks a logout. With no cache, show the empty state.
+      if (!painted && curMonth === month) {
         entriesCache = [];
         summaryCache = null;
+        zeroDaysCache = loadZeroDaysCache(month);
+        mergePendingIntoCache();
       }
-      zeroDaysCache = loadZeroDaysCache(curMonth);
-      // Pending ops for this month still apply on top of the cached data.
-      mergePendingIntoCache();
     }
-    updateLastActivityDate();
-    syncLocalReminder(); // APK: refresh the native 09:00 + 14:30 window
-    renderAll();
+    if (curMonth === month) {
+      updateLastActivityDate();
+      syncLocalReminder(); // APK: refresh the native 09:00 + 14:30 window
+      renderAll();
+    }
+    // Warm prev/next month so switching is instant too (background).
+    prefetchAdjacentMonths(month);
   } finally {
     loadAllRunning = false;
     lastLoadAllAt = Date.now();
+    if (loadAllQueued) {
+      loadAllQueued = false;
+      if (curMonth !== month) loadAll();
+    }
   }
 }
 /* Zero-day month cache (v10.9) — same pattern as the entries cache, so
@@ -1987,7 +2107,7 @@ function saveZeroDaysCache(month, dates) {
 }
 function loadZeroDaysCache(month) {
   try {
-    const raw = localStorage.getItem(monthCacheKey("zerodays", month));
+    const raw = readCacheRaw("zerodays", month);
     const arr = raw ? JSON.parse(raw) : [];
     return Array.isArray(arr) ? arr : [];
   } catch (e) { return []; }
@@ -2047,7 +2167,44 @@ function isTmpId(id) { return String(id || "").startsWith("tmp-"); }
 function makeTmpId() {
   return "tmp-" + Date.now() + "-" + Math.floor(Math.random() * 1e9);
 }
-function monthCacheKey(kind, month) { return "hn-cache-" + kind + "-" + month; }
+/* v10.22: caches are keyed by account id, so one account's hisab can
+   never paint on another account's screen on a shared phone. */
+function cacheOwnerId() {
+  const u = currentUser || loadCachedUser();
+  return u && u.id != null ? String(u.id) : "anon";
+}
+function monthCacheKey(kind, month) {
+  return "hn-cache-u" + cacheOwnerId() + "-" + kind + "-" + month;
+}
+function clearAllDataCaches() {
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("hn-cache-")) keys.push(k);
+    }
+    keys.forEach((k) => localStorage.removeItem(k));
+  } catch (e) { /* ignore */ }
+}
+/* Read a cache value, migrating the pre-v10.22 un-keyed entry once:
+   it can only exist from this same signed-in session on this device
+   (logout now clears caches), so adopting it keeps the first open
+   after the update instant instead of empty. */
+function readCacheRaw(kind, month) {
+  try {
+    const key = monthCacheKey(kind, month);
+    let raw = localStorage.getItem(key);
+    if (raw == null && cacheOwnerId() !== "anon") {
+      const legacyKey = "hn-cache-" + kind + "-" + month;
+      raw = localStorage.getItem(legacyKey);
+      if (raw != null) {
+        localStorage.setItem(key, raw);
+        localStorage.removeItem(legacyKey);
+      }
+    }
+    return raw;
+  } catch (e) { return null; }
+}
 function saveMonthCache(month, entries, summary) {
   try {
     localStorage.setItem(monthCacheKey("entries", month), JSON.stringify(entries || []));
@@ -2056,8 +2213,8 @@ function saveMonthCache(month, entries, summary) {
 }
 function loadMonthCache(month) {
   try {
-    const eRaw = localStorage.getItem(monthCacheKey("entries", month));
-    const sRaw = localStorage.getItem(monthCacheKey("summary", month));
+    const eRaw = readCacheRaw("entries", month);
+    const sRaw = readCacheRaw("summary", month);
     if (eRaw == null && sRaw == null) return null;
     return {
       entries: eRaw ? JSON.parse(eRaw) : [],
